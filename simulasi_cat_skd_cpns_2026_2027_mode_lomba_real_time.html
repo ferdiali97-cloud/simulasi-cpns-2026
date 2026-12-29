@@ -1,0 +1,1521 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulasi CAT SKD CPNS 2026/2027 — Mode Lomba Real-Time (Kode Room)</title>
+    <!-- Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: {
+                        bkn: {
+                            950: '#0b1930',
+                            900: '#102a56',
+                            800: '#1a3f7a',
+                            700: '#1d4ed8',
+                            gold: '#d4af37',
+                            goldLight: '#fef3c7'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        .fade-in { animation: fadeIn 0.25s ease-out; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .pulse-danger { animation: pulseDanger 1s infinite; }
+        @keyframes pulseDanger {
+            0%, 100% { background-color: #dc2626; box-shadow: 0 0 0 0 rgba(220,38,38,0.6); }
+            50% { background-color: #991b1b; box-shadow: 0 0 0 6px rgba(220,38,38,0); }
+        }
+    </style>
+</head>
+<body class="bg-[#f4f6fa] text-slate-800 font-sans min-h-screen flex flex-col">
+
+    <!-- MODAL KONFIRMASI KUSTOM (Pengganti alert/confirm) -->
+    <div id="customModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 fade-in border border-slate-200">
+            <div class="flex items-start gap-3.5">
+                <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                    </svg>
+                </div>
+                <div class="flex-1">
+                    <h3 id="modalTitle" class="text-lg font-bold text-slate-900">Konfirmasi</h3>
+                    <p id="modalMessage" class="text-sm text-slate-600 mt-1.5 leading-relaxed whitespace-pre-line"></p>
+                </div>
+            </div>
+            <div class="mt-6 flex items-center justify-end gap-2.5">
+                <button id="modalCancelBtn" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition">Batal</button>
+                <button id="modalConfirmBtn" class="px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-bkn-900 hover:bg-bkn-800 transition shadow-sm">Ya, Lanjutkan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST NOTIFIKASI RINGAN -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 hidden px-4 py-3 rounded-xl bg-slate-900 text-white text-xs sm:text-sm font-semibold shadow-xl fade-in"></div>
+
+    <!-- ==================== 1. HALAMAN UTAMA / MENU ROOM ==================== -->
+    <div id="homeView" class="flex-1 flex flex-col">
+        <header class="bg-bkn-900 text-white shadow-lg border-b-4 border-bkn-gold">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-3.5">
+                    <div class="w-11 h-11 rounded-xl bg-white/10 border-2 border-bkn-gold flex items-center justify-center font-extrabold text-bkn-gold text-sm tracking-tight shadow-inner">
+                        CAT
+                    </div>
+                    <div>
+                        <h1 class="text-base sm:text-xl font-extrabold tracking-tight leading-tight">Simulasi CAT SKD CPNS 2026/2027</h1>
+                        <p class="text-[11px] sm:text-xs text-blue-200">Lomba Real-Time 1–5 Peserta • Sistem Kode Room (KepmenPANRB 674/2026)</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span id="connStatusBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/20 text-blue-100 text-xs font-semibold">
+                        <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span> Menghubungkan...
+                    </span>
+                </div>
+            </div>
+        </header>
+
+        <main class="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 w-full flex-1 space-y-6">
+            <!-- Kartu Tab Buat / Gabung Room -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                <div class="grid grid-cols-2 border-b border-slate-200 bg-slate-50">
+                    <button id="tabCreateBtn" type="button" class="py-3.5 px-4 text-sm font-extrabold text-bkn-900 bg-white border-b-2 border-bkn-900 transition flex items-center justify-center gap-2">
+                        <span>👑</span> Buat Room (Host)
+                    </button>
+                    <button id="tabJoinBtn" type="button" class="py-3.5 px-4 text-sm font-bold text-slate-500 hover:text-slate-800 border-b-2 border-transparent transition flex items-center justify-center gap-2">
+                        <span>🚀</span> Gabung Room (Peserta)
+                    </button>
+                </div>
+
+                <!-- PANEL BUAT ROOM (HOST) -->
+                <div id="panelCreateRoom" class="p-5 sm:p-6 space-y-5 fade-in">
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                        <div class="lg:col-span-5 space-y-4">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1.5">Nama Host (Anda)</label>
+                                <input id="hostNameInput" type="text" maxlength="24" placeholder="Contoh: Budi Santoso"
+                                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-bkn-800 bg-slate-50 focus:bg-white">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1.5">Panjang Tes & Aturan Room</label>
+                                <div class="space-y-2.5" id="lengthSelector">
+                                    <label class="flex items-start gap-2.5 p-3 rounded-xl border-2 border-bkn-900 bg-blue-50/70 cursor-pointer transition" data-length-card="FULL">
+                                        <input type="radio" name="testLength" value="FULL" checked class="mt-1 accent-bkn-900">
+                                        <div>
+                                            <div class="text-sm font-extrabold text-slate-900">Versi Penuh (110 Soal)</div>
+                                            <div class="text-[11px] text-slate-600 mt-0.5">100 Menit • 30 TWK, 35 TIU, 45 TKP</div>
+                                            <div class="text-[11px] font-bold text-bkn-900 mt-1">Passing Grade: 65 / 80 / 166</div>
+                                        </div>
+                                    </label>
+                                    <label class="flex items-start gap-2.5 p-3 rounded-xl border-2 border-slate-200 bg-white cursor-pointer transition hover:border-bkn-700" data-length-card="SHORT">
+                                        <input type="radio" name="testLength" value="SHORT" class="mt-1 accent-bkn-900">
+                                        <div>
+                                            <div class="text-sm font-extrabold text-slate-900">Versi Pendek (30 Soal)</div>
+                                            <div class="text-[11px] text-slate-600 mt-0.5">27 Menit • 10 TWK, 10 TIU, 10 TKP</div>
+                                            <div class="text-[11px] font-bold text-emerald-700 mt-1">Passing Grade: 22 / 27 / 33</div>
+                                        </div>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="lg:col-span-7 flex flex-col justify-between gap-4">
+                            <div>
+                                <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                                    <label class="text-xs font-bold text-slate-700">Pilih Variasi Paket Soal (1 – 20)</label>
+                                    <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600">Total: 20 × 110 = 2.200 Soal</span>
+                                </div>
+                                <div id="packageGrid" class="grid grid-cols-4 sm:grid-cols-5 gap-2"></div>
+                            </div>
+
+                            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                                <div>
+                                    <div class="text-[11px] font-bold text-slate-500 uppercase">Aturan Room Terpilih</div>
+                                    <div id="selectedPkgSummary" class="text-sm font-extrabold text-bkn-900">Paket 1 • Versi Penuh (110 Soal)</div>
+                                </div>
+                                <button id="createRoomBtn" type="button" class="px-6 py-3 rounded-xl bg-bkn-900 hover:bg-bkn-800 text-white text-sm font-extrabold shadow-md transition flex items-center gap-2 disabled:opacity-50">
+                                    Buat Room Sekarang →
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- PANEL GABUNG ROOM (PESERTA) -->
+                <div id="panelJoinRoom" class="hidden p-5 sm:p-8 fade-in">
+                    <div class="max-w-md mx-auto space-y-4">
+                        <div class="text-center mb-2">
+                            <h2 class="text-lg font-extrabold text-slate-900">Gabung ke Room Lomba</h2>
+                            <p class="text-xs text-slate-500 mt-1">Masukkan nama Anda dan 6 karakter Kode Room dari Host.</p>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1.5">Nama Peserta</label>
+                            <input id="joinNameInput" type="text" maxlength="24" placeholder="Contoh: Siti Rahma"
+                                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-bkn-800 bg-slate-50 focus:bg-white">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1.5">Kode Room (6 Karakter)</label>
+                            <input id="joinCodeInput" type="text" maxlength="6" placeholder="A1B2C3"
+                                class="w-full px-3.5 py-3 rounded-xl border-2 border-slate-300 text-center font-mono text-2xl font-extrabold tracking-[0.25em] uppercase focus:outline-none focus:ring-2 focus:ring-bkn-800 focus:border-bkn-800 bg-slate-50 focus:bg-white">
+                        </div>
+                        <button id="joinRoomBtn" type="button" class="w-full py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold shadow-md transition disabled:opacity-50">
+                            Gabung Room →
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Info Singkat -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                <div class="bg-white rounded-xl border border-slate-200 p-4">
+                    <div class="font-extrabold text-bkn-900 mb-1">1. Soal 100% Identik</div>
+                    <p class="text-slate-600">Semua peserta dalam satu room mendapatkan urutan soal, angka, deret, dan gambar SVG yang sama persis berbasis seed paket.</p>
+                </div>
+                <div class="bg-white rounded-xl border border-slate-200 p-4">
+                    <div class="font-extrabold text-bkn-900 mb-1">2. Mulai Bersamaan</div>
+                    <p class="text-slate-600">Begitu Host menekan <strong>Mulai Lomba Bersamaan</strong>, layar semua peserta otomatis masuk ke ujian pada detik yang sama.</p>
+                </div>
+                <div class="bg-white rounded-xl border border-slate-200 p-4">
+                    <div class="font-extrabold text-bkn-900 mb-1">3. Live Klasemen</div>
+                    <p class="text-slate-600">Pantau progres dan skor akhir peserta lain secara langsung dari berbagai perangkat hingga podium juara.</p>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- ==================== 2. LOBBY RUANG TUNGGU REAL-TIME ==================== -->
+    <div id="lobbyView" class="hidden flex-1 flex-col min-h-screen bg-[#f4f6fa]">
+        <header class="bg-bkn-900 text-white shadow-md border-b-4 border-bkn-gold">
+            <div class="max-w-5xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <h1 class="text-base sm:text-lg font-extrabold">Ruang Tunggu Lomba (Lobby)</h1>
+                    <p class="text-xs text-blue-200">Menunggu Host memulai lomba secara bersamaan...</p>
+                </div>
+                <button id="leaveLobbyBtn" type="button" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold border border-white/20 transition">
+                    Keluar Room
+                </button>
+            </div>
+        </header>
+
+        <main class="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-8 w-full flex-1 space-y-6">
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-5">
+                <!-- Kode Room & Aturan -->
+                <div class="md:col-span-5 space-y-4">
+                    <div class="bg-white rounded-2xl shadow-sm border-2 border-bkn-gold p-6 text-center">
+                        <div class="text-[11px] font-bold uppercase tracking-widest text-slate-500">Kode Room Lomba</div>
+                        <div id="lobbyRoomCode" class="font-mono text-4xl sm:text-5xl font-extrabold text-bkn-900 tracking-[0.18em] my-3 select-all">------</div>
+                        <button id="copyRoomCodeBtn" type="button" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-bkn-900 text-xs font-bold border border-blue-200 transition">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+                            Salin Kode Room
+                        </button>
+                    </div>
+
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-2.5 text-sm">
+                        <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Aturan Room</h3>
+                        <div class="flex justify-between"><span class="text-slate-600">Paket Soal</span><strong id="lobbyPkgText" class="text-bkn-900">Paket 1</strong></div>
+                        <div class="flex justify-between"><span class="text-slate-600">Jumlah Soal</span><strong id="lobbyCountText">110 Soal</strong></div>
+                        <div class="flex justify-between"><span class="text-slate-600">Durasi</span><strong id="lobbyTimeText">100 Menit</strong></div>
+                        <div class="flex justify-between"><span class="text-slate-600">Passing Grade</span><strong id="lobbyPgText" class="text-emerald-700">65 / 80 / 166</strong></div>
+                    </div>
+                </div>
+
+                <!-- Daftar Peserta Real-Time -->
+                <div class="md:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
+                            <h2 class="text-base font-extrabold text-slate-900">Daftar Peserta Bergabung</h2>
+                            <span id="lobbyPlayerCountBadge" class="px-2.5 py-1 rounded-full bg-blue-50 text-bkn-900 text-xs font-bold">1 / 5</span>
+                        </div>
+                        <div id="lobbyPlayersList" class="space-y-2.5"></div>
+                    </div>
+
+                    <div class="mt-6 pt-4 border-t border-slate-100">
+                        <button id="hostStartExamBtn" type="button" class="hidden w-full py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm sm:text-base font-extrabold shadow-lg transition">
+                            🚀 Mulai Lomba Bersamaan
+                        </button>
+                        <div id="participantWaitNote" class="hidden text-center p-3.5 rounded-xl bg-blue-50 border border-blue-200 text-xs font-semibold text-bkn-900">
+                            Menunggu Host menekan tombol <strong>Mulai Lomba Bersamaan</strong>. Layar Anda akan otomatis berpindah saat lomba dimulai.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- ==================== 3. ANTARMUKA UJIAN CAT BKN (2 KOLOM) ==================== -->
+    <div id="examView" class="hidden flex-1 flex-col min-h-screen">
+        <header class="bg-bkn-900 text-white shadow-md border-b-2 border-bkn-gold sticky top-0 z-30">
+            <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-9 h-9 rounded-lg bg-white/10 border border-bkn-gold flex items-center justify-center font-extrabold text-bkn-gold text-xs shrink-0">CAT</div>
+                    <div class="min-w-0">
+                        <div class="text-xs sm:text-sm font-extrabold truncate" id="examHeaderMeta">Room ------ • Paket 1</div>
+                        <div class="text-[11px] text-blue-200 truncate" id="examHeaderProgress">Progres: 0/110 terjawab</div>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button id="toggleLiveStandingsBtn" type="button" class="px-3 py-1.5 rounded-xl bg-bkn-800 hover:bg-bkn-700 border border-white/20 text-white text-xs font-bold transition">
+                        Live Klasemen
+                    </button>
+                    <div id="timerContainer" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-bkn-800 border border-white/20 font-mono text-sm sm:text-base font-bold tracking-wider">
+                        <svg class="w-4 h-4 text-amber-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        <span id="timerDisplay">100:00</span>
+                    </div>
+                    <button id="finishExamBtnHeader" type="button" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold transition shadow-sm">
+                        Selesai
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Panel Dropdown Live Klasemen -->
+        <div id="liveStandingsPanel" class="hidden bg-white border-b border-slate-200 shadow-md sticky top-[58px] z-20">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-extrabold text-bkn-900 uppercase tracking-wide">Live Klasemen Room</span>
+                    <button id="closeLiveStandingsBtn" type="button" class="text-xs font-bold text-slate-500 hover:text-slate-800">Tutup ✕</button>
+                </div>
+                <div id="liveStandingsList" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-2 text-xs"></div>
+            </div>
+        </div>
+
+        <main class="max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-5 w-full flex-1">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                <!-- Panel Kiri: Soal -->
+                <section class="lg:col-span-8 flex flex-col gap-4">
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden fade-in">
+                        <div class="px-5 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex items-center gap-2">
+                                <span id="questionNumberLabel" class="px-3 py-1 rounded-lg bg-bkn-900 text-white text-xs font-bold">Soal 1 dari 110</span>
+                                <span id="questionSubBadge" class="px-2.5 py-1 rounded-lg bg-blue-100 text-bkn-900 text-xs font-bold">TWK • Nasionalisme</span>
+                            </div>
+                            <span id="newBadge2026" class="hidden px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300 text-[11px] font-bold">BARU 2026</span>
+                        </div>
+                        <div class="p-5 sm:p-6">
+                            <div id="questionText" class="text-sm sm:text-base text-slate-800 leading-relaxed whitespace-pre-line"></div>
+                            <div id="questionMedia" class="hidden my-5 flex justify-center"></div>
+                            <div id="optionsContainer" class="mt-6 space-y-2.5"></div>
+                        </div>
+                    </div>
+
+                    <!-- Tombol Navigasi Bawah -->
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-3 sm:p-4 flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <button id="prevBtn" type="button" class="px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 disabled:opacity-40 disabled:cursor-not-allowed text-slate-800 text-xs sm:text-sm font-semibold transition">
+                                ← Sebelumnya
+                            </button>
+                            <button id="doubtBtn" type="button" class="px-3.5 py-2.5 rounded-xl border border-amber-400 bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs sm:text-sm font-semibold transition flex items-center gap-1.5">
+                                <span id="doubtBox" class="w-3.5 h-3.5 rounded-sm border-2 border-amber-600 inline-block"></span>
+                                Ragu-Ragu
+                            </button>
+                        </div>
+                        <button id="nextBtn" type="button" class="px-5 py-2.5 rounded-xl bg-bkn-900 hover:bg-bkn-800 text-white text-xs sm:text-sm font-semibold transition shadow-sm">
+                            Berikutnya →
+                        </button>
+                    </div>
+                    <div class="text-[11px] text-slate-500 text-center sm:text-left">
+                        Pintasan keyboard: <kbd class="px-1.5 py-0.5 bg-white border border-slate-300 rounded">A–E</kbd> pilih jawaban •
+                        <kbd class="px-1.5 py-0.5 bg-white border border-slate-300 rounded">←/→</kbd> pindah soal •
+                        <kbd class="px-1.5 py-0.5 bg-white border border-slate-300 rounded">R</kbd> ragu-ragu
+                    </div>
+                </section>
+
+                <!-- Panel Kanan: Grid Navigasi Nomor Soal -->
+                <aside class="lg:col-span-4 lg:sticky lg:top-20">
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4">
+                        <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                            <h3 class="text-sm font-bold text-slate-900">Navigasi Nomor Soal</h3>
+                            <span id="navTotalText" class="text-xs font-semibold text-slate-500">110 Soal</span>
+                        </div>
+
+                        <div id="navFilterTabs" class="grid grid-cols-4 gap-1 my-3 bg-slate-100 p-1 rounded-xl text-[11px] font-bold">
+                            <button type="button" data-filter="ALL" class="py-1.5 rounded-lg bg-white text-bkn-900 shadow-sm transition">Semua</button>
+                            <button type="button" data-filter="TWK" class="py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition">TWK</button>
+                            <button type="button" data-filter="TIU" class="py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition">TIU</button>
+                            <button type="button" data-filter="TKP" class="py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition">TKP</button>
+                        </div>
+
+                        <div id="questionGrid" class="grid grid-cols-5 sm:grid-cols-6 lg:grid-cols-5 gap-1.5 max-h-[340px] overflow-y-auto pr-1 py-1"></div>
+
+                        <div class="mt-3 pt-3 border-t border-slate-100 grid grid-cols-3 gap-2 text-center text-[11px]">
+                            <div class="p-2 rounded-lg bg-emerald-50 border border-emerald-100">
+                                <div class="font-extrabold text-emerald-700 text-sm" id="statAnswered">0</div>
+                                <div class="text-emerald-800">Terjawab</div>
+                            </div>
+                            <div class="p-2 rounded-lg bg-amber-50 border border-amber-100">
+                                <div class="font-extrabold text-amber-700 text-sm" id="statDoubt">0</div>
+                                <div class="text-amber-800">Ragu</div>
+                            </div>
+                            <div class="p-2 rounded-lg bg-slate-50 border border-slate-200">
+                                <div class="font-extrabold text-slate-700 text-sm" id="statUnanswered">110</div>
+                                <div class="text-slate-600">Belum</div>
+                            </div>
+                        </div>
+                    </div>
+                </aside>
+            </div>
+        </main>
+    </div>
+
+    <!-- ==================== 4. PAPAN PERINGKAT AKHIR (REAL-TIME) & PEMBAHASAN ==================== -->
+    <div id="resultView" class="hidden flex-1 flex-col min-h-screen">
+        <header class="bg-bkn-900 text-white shadow-md border-b-4 border-bkn-gold">
+            <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <h1 class="text-base sm:text-lg font-extrabold">Papan Peringkat Akhir (Real-Time)</h1>
+                    <p class="text-xs text-blue-200" id="resultHeaderSub">Room ------ • Paket 1</p>
+                </div>
+                <button id="playAgainHeaderBtn" type="button" class="px-4 py-2 rounded-xl bg-bkn-gold hover:bg-amber-500 text-slate-950 text-xs sm:text-sm font-extrabold transition">
+                    Kembali ke Menu Room
+                </button>
+            </div>
+        </header>
+
+        <main class="max-w-6xl mx-auto px-4 sm:px-6 py-6 w-full flex-1 space-y-6">
+            <!-- Podium Juara -->
+            <div id="podiumContainer" class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end fade-in"></div>
+
+            <!-- Tabel Perbandingan Skor Real-Time -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden fade-in">
+                <div class="px-5 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                    <h2 class="text-base font-extrabold text-slate-900">Klasemen Skor Peserta Room</h2>
+                    <span id="pgInfoBadge" class="text-xs font-bold px-3 py-1 rounded-full bg-slate-100 text-slate-700"></span>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-sm">
+                        <thead class="bg-slate-50 text-slate-600 text-xs uppercase border-b border-slate-200">
+                            <tr>
+                                <th class="px-4 py-3 font-bold">Rank</th>
+                                <th class="px-4 py-3 font-bold">Nama Peserta</th>
+                                <th class="px-4 py-3 font-bold text-center">Status</th>
+                                <th class="px-4 py-3 font-bold text-center">TWK</th>
+                                <th class="px-4 py-3 font-bold text-center">TIU</th>
+                                <th class="px-4 py-3 font-bold text-center">TKP</th>
+                                <th class="px-4 py-3 font-bold text-center">Total</th>
+                                <th class="px-4 py-3 font-bold text-center">Waktu</th>
+                                <th class="px-4 py-3 font-bold text-center">Status PG</th>
+                            </tr>
+                        </thead>
+                        <tbody id="leaderboardTableBody" class="divide-y divide-slate-100"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Tombol Aksi -->
+            <div class="flex flex-wrap items-center gap-3">
+                <button id="toggleReviewBtn" type="button" class="px-5 py-2.5 rounded-xl bg-bkn-900 hover:bg-bkn-800 text-white text-sm font-bold transition shadow-sm">
+                    Lihat Pembahasan Lengkap
+                </button>
+                <button id="playAgainBtn" type="button" class="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-bold transition">
+                    Kembali ke Menu Room
+                </button>
+            </div>
+
+            <!-- Area Pembahasan Lengkap -->
+            <div id="reviewSection" class="hidden space-y-4 fade-in">
+                <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-200">
+                    <h2 class="text-lg font-extrabold text-slate-900">Pembahasan Lengkap Soal</h2>
+                    <div id="reviewFilterButtons" class="flex flex-wrap gap-1.5 text-xs font-bold">
+                        <button type="button" data-rfilter="ALL" class="px-3 py-1.5 rounded-lg bg-bkn-900 text-white">Semua</button>
+                        <button type="button" data-rfilter="CORRECT" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-50">Benar</button>
+                        <button type="button" data-rfilter="WRONG" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-50">Salah</button>
+                        <button type="button" data-rfilter="TWK" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-50">TWK</button>
+                        <button type="button" data-rfilter="TIU" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-50">TIU</button>
+                        <button type="button" data-rfilter="TKP" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-50">TKP</button>
+                    </div>
+                </div>
+                <div id="reviewContainer" class="space-y-3.5"></div>
+            </div>
+        </main>
+    </div>
+
+    <!-- ==================== SCRIPT UTAMA (FIREBASE + PRNG + CAT LOGIC) ==================== -->
+    <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // =========================================================================
+    // 0. INISIALISASI FIREBASE (MULTIPLAYER REAL-TIME)
+    // =========================================================================
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'cpns-cat-multiplayer';
+    let db = null, auth = null, currentUser = null;
+    let unsubRoom = null, unsubPlayers = null;
+
+    const connBadge = document.getElementById('connStatusBadge');
+    async function initFirebase() {
+        try {
+            if (typeof __firebase_config === 'undefined') {
+                connBadge.innerHTML = '<span class="w-2 h-2 rounded-full bg-red-400"></span> Mode Offline';
+                return;
+            }
+            const firebaseConfig = JSON.parse(__firebase_config);
+            const app = initializeApp(firebaseConfig);
+            db = getFirestore(app);
+            auth = getAuth(app);
+            if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                await signInWithCustomToken(auth, __initial_auth_token);
+            } else {
+                await signInAnonymously(auth);
+            }
+            currentUser = auth.currentUser;
+            connBadge.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-400"></span> Terhubung Real-Time';
+        } catch (err) {
+            console.error('Firebase init error:', err);
+            connBadge.innerHTML = '<span class="w-2 h-2 rounded-full bg-red-400"></span> Gagal Terhubung';
+        }
+    }
+    initFirebase();
+
+    // Helper Firestore Path sesuai aturan ketat /artifacts/{appId}/public/data/{collectionName}
+    const roomDocRef = (code) => doc(db, 'artifacts', appId, 'public', 'data', 'cpns_rooms', code);
+    const playersColRef = (code) => collection(db, 'artifacts', appId, 'public', 'data', `cpns_room_players_${code}`);
+    const playerDocRef = (code, uid) => doc(db, 'artifacts', appId, 'public', 'data', `cpns_room_players_${code}`, uid);
+
+    // =========================================================================
+    // 1. PRNG DETERMINISTIK (Mulberry32) AGAR TIAP PAKET 1–20 KONSISTEN
+    // =========================================================================
+    function createRng(seed) {
+        let a = seed >>> 0;
+        return function() {
+            a |= 0; a = (a + 0x6D2B79F5) | 0;
+            let t = Math.imul(a ^ (a >>> 15), 1 | a);
+            t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+            return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+    }
+    const rInt = (rng, min, max) => Math.floor(rng() * (max - min + 1)) + min;
+    const pick = (rng, arr) => arr[Math.floor(rng() * arr.length)];
+    function shuffleWithMap(rng, arr, correctIdx) {
+        const tagged = arr.map((val, idx) => ({ val, isCorrect: idx === correctIdx }));
+        for (let i = tagged.length - 1; i > 0; i--) {
+            const j = Math.floor(rng() * (i + 1));
+            [tagged[i], tagged[j]] = [tagged[j], tagged[i]];
+        }
+        return { options: tagged.map(t => t.val), answer: tagged.findIndex(t => t.isCorrect) };
+    }
+
+    // =========================================================================
+    // 2. GENERATOR SVG FIGURAL PRESISI (SERIAL, ANALOGI, MATRIKS 3x3)
+    // =========================================================================
+    function makeSerialSVG(startAngle, stepAngle, color) {
+        const boxes = [0,1,2,3].map(i => {
+            const ang = (startAngle + i * stepAngle) % 360;
+            const x = 10 + i * 80;
+            return `
+                <rect x="${x}" y="15" width="60" height="60" rx="6" fill="none" stroke="#94a3b8" stroke-width="2"/>
+                <g transform="translate(${x+30},45) rotate(${ang})">
+                    <line x1="0" y1="-19" x2="0" y2="19" stroke="${color}" stroke-width="4"/>
+                    <polygon points="0,-24 -7,-12 7,-12" fill="${color}"/>
+                </g>`;
+        }).join('');
+        return `<div class="w-full max-w-md bg-slate-50 border border-slate-300 rounded-xl p-2.5">
+            <svg viewBox="0 0 400 90" class="w-full bg-white rounded-lg border border-slate-300">
+                ${boxes}
+                <rect x="330" y="15" width="60" height="60" rx="6" fill="#eff6ff" stroke="#1d4ed8" stroke-width="2" stroke-dasharray="4,3"/>
+                <text x="360" y="55" text-anchor="middle" font-size="28" font-weight="800" fill="#102a56">?</text>
+            </svg></div>`;
+    }
+
+    function makeAnalogySVG(shapeA, shapeB, color) {
+        const drawShape = (type, cx, cy, filled) => {
+            const f = filled ? color : 'none';
+            if (type === 'square') return `<rect x="${cx-24}" y="${cy-24}" width="48" height="48" fill="${f}" stroke="${color}" stroke-width="3"/>`;
+            if (type === 'circle') return `<circle cx="${cx}" cy="${cy}" r="24" fill="${f}" stroke="${color}" stroke-width="3"/>`;
+            return `<polygon points="${cx},${cy-24} ${cx-24},${cy+22} ${cx+24},${cy+22}" fill="${f}" stroke="${color}" stroke-width="3"/>`;
+        };
+        return `<div class="w-full max-w-md bg-slate-50 border border-slate-300 rounded-xl p-2.5">
+            <svg viewBox="0 0 400 90" class="w-full bg-white rounded-lg border border-slate-300">
+                ${drawShape(shapeA, 42, 45, false)}
+                <text x="82" y="52" text-anchor="middle" font-size="22" font-weight="800" fill="#64748b">→</text>
+                ${drawShape(shapeA, 122, 45, true)}
+                <text x="178" y="52" text-anchor="middle" font-size="20" font-weight="800" fill="${color}">::</text>
+                ${drawShape(shapeB, 232, 45, false)}
+                <text x="278" y="52" text-anchor="middle" font-size="22" font-weight="800" fill="#64748b">→</text>
+                <rect x="304" y="18" width="58" height="54" rx="6" fill="#eff6ff" stroke="#1d4ed8" stroke-width="2" stroke-dasharray="4,3"/>
+                <text x="333" y="54" text-anchor="middle" font-size="26" font-weight="800" fill="#102a56">?</text>
+            </svg></div>`;
+    }
+
+    function makeMatrixOverlaySVG(shapes, color) {
+        const drawBase = (type, cx, cy, col) => {
+            if (type === 'circle') return `<circle cx="${cx}" cy="${cy}" r="25" fill="none" stroke="${col}" stroke-width="3"/>`;
+            if (type === 'square') return `<rect x="${cx-24}" y="${cy-24}" width="48" height="48" fill="none" stroke="${col}" stroke-width="3"/>`;
+            return `<polygon points="${cx},${cy-25} ${cx-26},${cy+25} ${cx+26},${cy+25}" fill="none" stroke="${col}" stroke-width="3"/>`;
+        };
+        const drawLine = (type, cx, cy, col, mode) => {
+            const v = `<line x1="${cx}" y1="${cy-24}" x2="${cx}" y2="${cy+24}" stroke="${col}" stroke-width="3"/>`;
+            const h = type === 'triangle'
+                ? `<line x1="${cx-15}" y1="${cy+6}" x2="${cx+15}" y2="${cy+6}" stroke="${col}" stroke-width="3"/>`
+                : `<line x1="${cx-24}" y1="${cy}" x2="${cx+24}" y2="${cy}" stroke="${col}" stroke-width="3"/>`;
+            if (mode === 0) return v;
+            if (mode === 1) return h;
+            return v + h;
+        };
+        let cells = '';
+        for (let r = 0; r < 3; r++) {
+            for (let c = 0; c < 3; c++) {
+                if (r === 2 && c === 2) continue;
+                const cx = 50 + c * 100, cy = 50 + r * 100;
+                cells += drawBase(shapes[r], cx, cy, color) + drawLine(shapes[r], cx, cy, color, c);
+            }
+        }
+        return `<div class="w-full max-w-xs bg-slate-50 border border-slate-300 rounded-xl p-2.5">
+            <svg viewBox="0 0 300 300" class="w-full bg-white rounded-lg border border-slate-300">
+                <line x1="100" y1="0" x2="100" y2="300" stroke="#94a3b8" stroke-width="2"/><line x1="200" y1="0" x2="200" y2="300" stroke="#94a3b8" stroke-width="2"/>
+                <line x1="0" y1="100" x2="300" y2="100" stroke="#94a3b8" stroke-width="2"/><line x1="0" y1="200" x2="300" y2="200" stroke="#94a3b8" stroke-width="2"/>
+                ${cells}
+                <rect x="208" y="208" width="84" height="84" rx="8" fill="#eff6ff" stroke="#1d4ed8" stroke-width="2" stroke-dasharray="5,4"/>
+                <text x="250" y="264" text-anchor="middle" font-size="40" font-weight="800" fill="#102a56">?</text>
+            </svg></div>`;
+    }
+
+    function makeMatrixCountSVG(shapes, color) {
+        const drawMini = (type, cx, cy) => {
+            if (type === 'circle') return `<circle cx="${cx}" cy="${cy}" r="8" fill="${color}"/>`;
+            if (type === 'square') return `<rect x="${cx-8}" y="${cy-8}" width="16" height="16" fill="${color}"/>`;
+            return `<polygon points="${cx},${cy-9} ${cx-9},${cy+9} ${cx+9},${cy+9}" fill="${color}"/>`;
+        };
+        let cells = '';
+        for (let r = 0; r < 3; r++) {
+            for (let c = 0; c < 3; c++) {
+                if (r === 2 && c === 2) continue;
+                const count = c + 1;
+                const cx = 50 + c * 100, cy = 50 + r * 100;
+                const offsets = count === 1 ? [0] : count === 2 ? [-13, 13] : [-22, 0, 22];
+                offsets.forEach(dx => cells += drawMini(shapes[r], cx + dx, cy));
+            }
+        }
+        return `<div class="w-full max-w-xs bg-slate-50 border border-slate-300 rounded-xl p-2.5">
+            <svg viewBox="0 0 300 300" class="w-full bg-white rounded-lg border border-slate-300">
+                <line x1="100" y1="0" x2="100" y2="300" stroke="#94a3b8" stroke-width="2"/><line x1="200" y1="0" x2="200" y2="300" stroke="#94a3b8" stroke-width="2"/>
+                <line x1="0" y1="100" x2="300" y2="100" stroke="#94a3b8" stroke-width="2"/><line x1="0" y1="200" x2="300" y2="200" stroke="#94a3b8" stroke-width="2"/>
+                ${cells}
+                <rect x="208" y="208" width="84" height="84" rx="8" fill="#eff6ff" stroke="#1d4ed8" stroke-width="2" stroke-dasharray="5,4"/>
+                <text x="250" y="264" text-anchor="middle" font-size="40" font-weight="800" fill="#102a56">?</text>
+            </svg></div>`;
+    }
+
+    // =========================================================================
+    // 3. BANK SKENARIO HOTS (TWK & TKP) + GENERATOR 20 PAKET × 110 SOAL
+    // =========================================================================
+    const NAMES = ['Andi', 'Bella', 'Candra', 'Dina', 'Eko', 'Fani', 'Gita', 'Hadi', 'Indah', 'Joko', 'Kartika', 'Lukman', 'Maya', 'Naufal', 'Putri', 'Rizky'];
+    const ROLES = ['staf pengadaan', 'analis kebijakan', 'verifikator layanan', 'petugas loket', 'pranata humas', 'auditor internal', 'pengelola data'];
+    const AGENCIES = ['pemerintah daerah', 'kementerian teknis', 'dinas kependudukan', 'balai pelayanan terpadu', 'kantor layanan publik'];
+
+    const TWK_BASE = {
+        Nasionalisme: [
+            { q: (n, r, a) => `${n}, seorang ${r} di ${a}, diminta mempercepat serapan anggaran dengan membeli perangkat lunak impor, padahal produk lokal sudah memenuhi standar TKDN. Sikap nasionalisme paling tepat adalah...`, o: ['Menyetujui pembelian impor demi target waktu', 'Memaparkan kajian objektif dan regulasi TKDN untuk memprioritaskan produk dalam negeri', 'Menolak secara emosional di rapat', 'Membiarkan rekan lain menandatangani kontrak', 'Membeli keduanya agar aman'], a: 1, exp: 'Nasionalisme ASN diwujudkan dengan keberpihakan pada kemandirian bangsa melalui kajian objektif dan kepatuhan regulasi TKDN.' },
+            { q: (n, r, a) => `Saat terjadi bencana di provinsi lain, ${n} sebagai ${r} di ${a} dapat menunjukkan semangat nasionalisme dengan cara...`, o: ['Menunggu instruksi tertulis baru peduli', 'Menggalang donasi transparan dan membantu distribusi logistik sesuai kemampuan', 'Menyebarkan foto korban tanpa izin', 'Mengkritik pemerintah di akun pribadi', 'Fokus hanya pada urusan daerah sendiri'], a: 1, exp: 'Gotong royong lintas daerah mencerminkan persatuan dan nasionalisme.' },
+            { q: (n, r, a) => `Di era digital, ${n} yang bertugas sebagai ${r} melihat generasi muda lebih menggemari budaya asing. Langkah konstruktif paling tepat adalah...`, o: ['Melarang akses konten asing', 'Membuat konten kreatif digital yang memadukan kearifan lokal dengan tren modern', 'Mewajibkan bahasa daerah di kantor', 'Menghapus akun media sosial instansi', 'Menyalahkan generasi muda'], a: 1, exp: 'Adaptasi kreatif menjaga identitas nasional tetap relevan di era global.' },
+            { q: (n, r, a) => `Pemilihan nama pahlawan nasional dari berbagai pulau dan latar belakang untuk fasilitas publik di ${a} mencerminkan semangat...`, o: ['Sentralisasi kekuasaan', 'Nasionalisme inklusif yang melampaui sekat primordial', 'Dominasi budaya mayoritas', 'Otonomi daerah ekstrem', 'Individualisme'], a: 1, exp: 'Penghargaan lintas daerah memperkuat persatuan nasional dalam bingkai NKRI.' },
+            { q: () => `Salah satu tujuan nasionalisme dalam Pembukaan UUD 1945 alinea keempat adalah...`, o: ['Mengunggulkan satu suku bangsa', 'Melindungi segenap bangsa Indonesia dan seluruh tumpah darah Indonesia', 'Menolak kerja sama internasional', 'Menyeragamkan adat daerah', 'Mengisolasi ekonomi nasional'], a: 1, exp: 'Tujuan negara Indonesia tercantum tegas dalam alinea keempat Pembukaan UUD 1945.' },
+            { q: (n, r, a) => `Peran bahasa Indonesia sebagai alat pemersatu bangsa dalam pelayanan ${a} adalah...`, o: ['Menghapus bahasa ibu di keluarga', 'Menjamin komunikasi layanan setara dan mudah dipahami seluruh warga negara', 'Membatasi warga yang belum fasih bahasa baku', 'Menyeragamkan dialek lokal', 'Melarang istilah teknologi asing'], a: 1, exp: 'Bahasa Indonesia menjadi jembatan komunikasi setara bagi masyarakat majemuk.' }
+        ],
+        Integritas: [
+            { q: (n, r, a) => `${n}, seorang ${r} di ${a}, menerima bingkisan bernilai besar dari vendor yang berkasnya sedang dinilai. Sikap berintegritas yang tepat adalah...`, o: ['Menerimanya karena diberi saat hari raya', 'Menolak santun atau melaporkannya ke UPG/KPK jika telanjur diterima', 'Membagikannya ke staf lain', 'Menyimpannya sampai proyek selesai', 'Meminta dikirim ke rumah pribadi'], a: 1, exp: 'Gratifikasi terkait jabatan wajib ditolak atau dilaporkan ke UPG/KPK maksimal 30 hari kerja.' },
+            { q: (n, r, a) => `Rekan kerja ${n} di ${a} memanipulasi daftar hadir agar tunjangan kinerja tetap penuh. Langkah paling berintegritas adalah...`, o: ['Ikut melakukannya', 'Mengingatkan secara persuasif dan melapor melalui whistleblowing jika tidak berubah', 'Mendiamkan demi solidaritas', 'Menyebarkan foto ke media sosial', 'Meminta bagian tunjangan'], a: 1, exp: 'Integritas menuntut konsistensi terhadap aturan dan keberanian melapor secara resmi.' },
+            { q: (n, r, a) => `Dalam menyusun laporan perjalanan dinas sebagai ${r}, kejujuran ${n} ditunjukkan dengan...`, o: ['Menggelembungkan biaya sesuai pagu maksimal', 'Melampirkan bukti riil dan mengembalikan sisa anggaran ke kas negara', 'Membuat kuitansi fiktif', 'Menyimpan sisa untuk kas informal', 'Menunda pelaporan hingga akhir tahun'], a: 1, exp: 'Akuntabilitas keuangan wajib berbasis bukti riil.' },
+            { q: (n, r, a) => `${n} menemukan kesalahan input data yang merugikan warga namun belum diketahui atasan di ${a}. Tindakan tepat adalah...`, o: ['Menutupi kesalahan tersebut', 'Segera mengakui, melaporkan ke atasan, dan memperbaikinya tuntas', 'Menunggu warga protes', 'Menyalahkan sistem aplikasi', 'Melimpahkan kesalahan ke staf magang'], a: 1, exp: 'Keberanian mengakui dan memperbaiki kekeliruan adalah ciri pribadi berintegritas.' },
+            { q: (n, r, a) => `Ketika saudara kandung ${n} mendaftar seleksi yang panitianya dipimpin langsung oleh ${n} di ${a}, tindakan berintegritas adalah...`, o: ['Tetap menilai secara subjektif', 'Menyatakan konflik kepentingan secara tertulis dan mengundurkan diri dari panel penilaian', 'Memberi bocoran soal', 'Meninggalkan ruang saat saudara tampil saja', 'Meminta rekan meluluskannya'], a: 1, exp: 'Pengungkapan konflik kepentingan wajib dilakukan untuk menjaga objektivitas.' },
+            { q: () => `Nilai integritas menurut KPK yang tercermin dari kesesuaian antara ucapan dan tindakan sehari-hari adalah...`, o: ['Fleksibilitas', 'Kejujuran dan konsistensi', 'Loyalitas buta', 'Oportunisme', 'Kompromi'], a: 1, exp: 'Kejujuran dan konsistensi menjadi fondasi utama anti-korupsi.' }
+        ],
+        'Bela Negara': [
+            { q: (n, r, a) => `Menghadapi maraknya hoaks yang memecah belah warga, aksi bela negara yang tepat bagi ${n} sebagai ${r} di ${a} adalah...`, o: ['Menutup akun media sosial', 'Melakukan verifikasi fakta, literasi digital, dan meluruskan hoaks secara santun', 'Membagikan ulang info viral', 'Menghina penyebar hoaks', 'Mengabaikannya'], a: 1, exp: 'Ketahanan informasi digital merupakan wujud bela negara non-militer.' },
+            { q: (n, r, a) => `Menjaga kerahasiaan data strategis dan informasi pribadi warga di ${a} dari kebocoran siber termasuk bela negara pada aspek...`, o: ['Ketahanan ideologi saja', 'Keamanan nasional dan perlindungan hak warga negara', 'Kompetisi antarinstansi', 'Diplomasi budaya', 'Peningkatan pajak daerah'], a: 1, exp: 'Kedaulatan siber dan keamanan data adalah bagian dari pertahanan non-militer.' },
+            { q: (n, r, a) => `Sesuai UU No. 23 Tahun 2019, pengabdian sesuai profesi bagi ${n} sebagai ${r} di daerah 3T diwujudkan dengan...`, o: ['Menuntut mutasi segera', 'Bekerja dengan dedikasi tinggi dan menanamkan wawasan kebangsaan', 'Menunggu fasilitas sempurna', 'Melayani kelompok tertentu saja', 'Menolak tugas lapangan'], a: 1, exp: 'Pengabdian sesuai profesi di wilayah 3T memperkuat kedaulatan dan persatuan.' },
+            { q: (n, r, a) => `Sikap rela berkorban dalam keseharian ${n} di ${a} tampak paling nyata pada perilaku...`, o: ['Menolak lembur darurat bencana', 'Mendahulukan kepentingan pelayanan masyarakat saat situasi mendesak', 'Memakai kendaraan dinas untuk liburan', 'Memilih tugas berhonor besar saja', 'Mengabaikan SOP demi pulang cepat'], a: 1, exp: 'Mengutamakan kepentingan publik saat darurat adalah wujud rela berkorban.' },
+            { q: () => `Sifat sistem pertahanan dan keamanan rakyat semesta (Sishankamrata) menurut Pasal 30 UUD 1945 adalah...`, o: ['Agresif dan tertutup', 'Kerakyatan, kesemestaan, dan kewilayahan', 'Terpusat di satu pulau', 'Mengandalkan militer asing', 'Sementara saat krisis'], a: 1, exp: 'Pasal 30 UUD 1945 menetapkan sifat kerakyatan, kesemestaan, dan kewilayahan.' },
+            { q: (n, r, a) => `Nilai dasar cinta tanah air dalam lingkungan kerja ${a} paling tepat ditunjukkan dengan...`, o: ['Membeli barang impor karena gengsi', 'Menjaga kebersihan lingkungan kerja dan menaati hukum yang berlaku', 'Meremehkan budaya daerah lain', 'Menghindari kewajiban pajak', 'Menganggap aturan tak berlaku bagi pejabat'], a: 1, exp: 'Menjaga lingkungan hidup dan taat hukum mencerminkan kecintaan pada tanah air.' }
+        ],
+        'Empat Konsensus Kebangsaan': [
+            { q: (n, r, a) => `Dalam proyek fasilitas publik di ${a} yang memicu pro-kontra warga, solusi yang selaras dengan sila ke-4 Pancasila adalah...`, o: ['Memaksakan proyek', 'Mengadakan musyawarah terbuka melibatkan warga, pakar, dan pemerintah', 'Membatalkan sepihak', 'Voting tertutup tanpa informasi', 'Memindahkan proyek diam-diam'], a: 1, exp: 'Sila ke-4 Pancasila menekankan musyawarah mufakat dalam mengambil keputusan publik.' },
+            { q: () => `Kebijakan afirmasi layanan pendidikan dan kesehatan bagi daerah 3T merupakan implementasi sila Pancasila ke-...`, o: ['Pertama', 'Kelima', 'Kedua', 'Ketiga', 'Keempat'], a: 1, exp: 'Sila kelima (Keadilan Sosial) menuntut pemerataan akses layanan dasar.' },
+            { q: (n, r, a) => `Makna semboyan Bhinneka Tunggal Ika bagi ${n} saat bertugas sebagai ${r} di ${a} adalah...`, o: ['Menyeragamkan adat warga', 'Melayani setiap warga secara setara tanpa membedakan suku, agama, atau ras', 'Mengutamakan kelompok mayoritas', 'Menghindari daerah berbeda budaya', 'Menilai warga berdasarkan asal daerah'], a: 1, exp: 'Pelayanan publik wajib adil dan non-diskriminatif di tengah keberagaman.' },
+            { q: () => `Pasal 1 ayat (2) UUD NRI Tahun 1945 menyatakan bahwa kedaulatan berada di tangan rakyat dan dilaksanakan menurut...`, o: ['Ketetapan Presiden', 'Undang-Undang Dasar', 'Musyawarah Partai', 'Keputusan Menteri', 'Peraturan Daerah'], a: 1, exp: 'Kedaulatan rakyat dijalankan menurut UUD NRI Tahun 1945.' },
+            { q: () => `Hubungan pemerintah pusat dan daerah dalam NKRI dilaksanakan berdasarkan asas...`, o: ['Pemisahan kedaulatan penuh', 'Desentralisasi, dekonsentrasi, dan tugas pembantuan', 'Sentralisasi mutlak', 'Konfederasi negara bagian', 'Otonomi tanpa pengawasan'], a: 1, exp: 'Pasal 18 UUD 1945 dan UU Pemda mengatur otonomi dalam bingkai NKRI.' },
+            { q: (n, r, a) => `Sikap toleransi beragama di ${a} sesuai Pasal 29 ayat (2) UUD 1945 diwujudkan dengan...`, o: ['Membatasi ibadah agama tertentu', 'Memberi waktu dan ruang adil bagi seluruh pegawai menjalankan ibadahnya', 'Menghapus peringatan hari besar', 'Memaksa satu ritual bersama', 'Menilai kinerja dari keyakinan'], a: 1, exp: 'Negara menjamin kemerdekaan tiap penduduk untuk beribadat menurut keyakinannya.' }
+        ],
+        'Bahasa Indonesia': [
+            { q: (n, r, a) => `Perbaikan kalimat tidak efektif pada memo dinas ${a}: "Kepada seluruh para pegawai diharapkan agar hadir tepat waktu." adalah...`, o: ['Kepada seluruh pegawai diharapkan hadir tepat waktu.', 'Seluruh pegawai diharapkan hadir tepat waktu.', 'Seluruh para pegawai diharapkan hadir tepat waktu.', 'Para pegawai diharapkan agar supaya hadir tepat waktu.', 'Kepada para pegawai diharapkan supaya hadir tepat waktu.'], a: 1, exp: 'Kalimat efektif membuang kata mubazir ("kepada", "para", "agar") agar struktur S-P jelas.' },
+            { q: () => `Penulisan seluruh kata serapan berikut yang baku sesuai KBBI dan EYD V adalah...`, o: ['Resiko, aktifitas, apotik', 'Risiko, aktivitas, apotek', 'Resiko, aktivitas, apotek', 'Risiko, aktifitas, apotek', 'Risiko, aktivitas, apotik'], a: 1, exp: 'Bentuk baku KBBI adalah risiko, aktivitas, dan apotek.' },
+            { q: () => `Penggunaan tanda baca koma yang benar terdapat pada kalimat...`, o: ['Oleh karena itu kita harus segera bertindak.', 'Namun, hasil evaluasi belum dapat diumumkan hari ini.', 'Meskipun hujan deras, tetapi rapat tetap berjalan.', 'Dia membeli kertas pulpen dan tinta.', 'Menurut pakar, bahwa kebijakan itu perlu dikaji.'], a: 1, exp: 'Konjungsi antarkalimat "Namun," wajib diikuti tanda koma.' },
+            { q: () => `Penulisan imbuhan "di-" dan kata depan "di" yang tepat terdapat pada kalimat...`, o: ['Berkas harus di serahkan dibagian tata usaha.', 'Berkas harus diserahkan di bagian tata usaha.', 'Berkas harus diserahkan dibagian tata usaha.', 'Berkas harus di serahkan di bagian tata usaha.', 'Berkas harus diserah kan di bagian tata usaha.'], a: 1, exp: '"diserahkan" serangkai (kata kerja pasif), sedangkan "di bagian" terpisah (kata depan tempat).' },
+            { q: () => `Kalimat penutup surat dinas resmi yang tepat dan efektif adalah...`, o: ['Atas perhatiannya, saya ucapkan banyak terima kasih.', 'Demikian surat ini kami sampaikan. Atas perhatian Bapak/Ibu, kami ucapkan terima kasih.', 'Sekian dan terima kasih sebesar-besarnya.', 'Atas kerja samanya dihaturkan terima kasih.', 'Demikian agar maklum adanya, terima kasih banyak.'], a: 1, exp: 'Surat resmi menggunakan sapaan jelas ("Bapak/Ibu") tanpa pengulangan kata berlebihan.' },
+            { q: () => `Paragraf: "Digitalisasi layanan mempercepat waktu proses dari hari menjadi menit. Transparansi biaya juga terjamin karena tercatat elektronik. Selain itu, potensi pungutan liar dapat ditekan."\nIde pokok paragraf tersebut adalah...`, o: ['Penurunan biaya listrik kantor', 'Berbagai manfaat digitalisasi layanan publik', 'Kendala internet di desa', 'Cara mendaftar aplikasi', 'Aturan sanksi pungli'], a: 1, exp: 'Seluruh kalimat menjelaskan manfaat positif digitalisasi layanan.' }
+        ]
+    };
+
+    const TKP_TEMPLATES = {
+        'Pelayanan Publik': [
+            ['Menjelang tutup loket, warga lansia kurang satu fotokopi berkas. Sikap Anda...', ['Menyuruh pulang besok karena SOP', 'Memfasilitasi opsi kirim foto digital untuk dicetak sesuai aturan atau beri antrean prioritas besok', 'Menerima tanpa berkas', 'Menyarankan tanya satpam', 'Meminta cari fotokopi terdekat'], [2,5,1,3,4], 'Ramah, empatik, solutif, namun tetap taat prosedur.'],
+            ['Warga marah karena antrean daring mengalami gangguan sistem. Respons Anda...', ['Membalas dengan nada tinggi', 'Meminta maaf, menjelaskan tenang, dan memberi solusi pencatatan antrean manual sementara', 'Menyuruh menunggu dalam diam', 'Meninggalkan loket', 'Menyalahkan tim IT pusat'], [1,5,2,1,3], 'Menjaga ketenangan dan memberi solusi alternatif.'],
+            ['Saat jam istirahat, warga difabel butuh bantuan mengisi formulir. Anda...', ['Menyuruh tunggu jam istirahat selesai', 'Membantunya dengan sigap dan ramah sebelum Anda beristirahat', 'Meminta warga lain membantu', 'Menyerahkan formulir kosong saja', 'Menutup loket'], [2,5,3,1,1], 'Kelompok rentan berhak mendapat layanan prioritas inklusif.'],
+            ['Warga menanyakan syarat layanan baru yang belum Anda hafal. Anda...', ['Menebak agar terlihat pintar', 'Memohon izin sebentar memverifikasi SOP resmi lalu menjelaskan akurat', 'Menyuruh baca papan pengumuman', 'Menyuruh datang minggu depan', 'Mengalihkan tanpa penjelasan'], [1,5,2,1,3], 'Akurasi informasi wajib dijaga.'],
+            ['Warga mengeluh waktu penerbitan surat terlalu lama. Anda...', ['Mengatakan itu sudah biasa', 'Memetakan hambatan alur dan mengusulkan perbaikan prosedur kepada pimpinan', 'Menyuruh bersabar saja', 'Menyalahkan kurangnya staf', 'Mengabaikan keluhan'], [1,5,2,2,1], 'Berorientasi pada perbaikan layanan berkelanjutan.'],
+            ['Teman lama meminta berkasnya didahulukan tanpa antre. Anda...', ['Mendahulukannya karena teman', 'Menjelaskan santun bahwa semua pemohon wajib ikut antrean demi keadilan', 'Meloloskan saat sepi', 'Menyarankan memberi tip', 'Menghindarinya'], [1,5,1,1,2], 'Menolak favoritisme demi keadilan layanan.'],
+            ['Warga mengucapkan terima kasih atas pelayanan cepat Anda. Respons Anda...', ['Diam saja', 'Tersenyum ramah, berterima kasih kembali, dan mempersilakan isi survei kepuasan', 'Meminta imbalan kecil', 'Menyuruh segera keluar', 'Pamer di media sosial'], [2,5,1,2,3], 'Keramahan dan keterbukaan terhadap umpan balik.'],
+            ['Warga kesulitan membaca brosur persyaratan tertulis. Tindakan Anda...', ['Menyuruh bawa pendamping dulu', 'Menjelaskan tiap poin dengan bahasa lisan sederhana dan sabar', 'Memberi brosur tambahan', 'Mempersingkat penjelasan', 'Menyuruh cari di internet'], [3,5,2,2,1], 'Komunikasi adaptif menjamin aksesibilitas layanan.']
+        ],
+        'Jejaring Kerja': [
+            ['Proyek lintas divisi melambat karena divisi lain kurang responsif. Sikap Anda...', ['Mengerjakan semua sendiri', 'Berkomunikasi persuasif menyamakan tujuan dan menyepakati jadwal realistis', 'Melapor agar ditegur keras', 'Menunggu dihubungi', 'Mengirim email tiap jam'], [2,5,3,1,4], 'Kolaborasi dibangun lewat komunikasi terbuka.'],
+            ['Rekan baru memiliki gaya kerja sangat berbeda dengan Anda. Tindakan Anda...', ['Menghindari diskusi', 'Berdiskusi sejak awal menyelaraskan ekspektasi dan pembagian peran', 'Memaksa ikut gaya Anda', 'Meminta pindah tim', 'Mengeluh ke rekan lain'], [1,5,2,1,2], 'Keterbukaan memperkuat sinergi tim.'],
+            ['Rekan setim terkendala teknis mendekati tenggat. Anda...', ['Fokus bagian sendiri', 'Menawarkan bantuan diskusi untuk menyelesaikan bersama', 'Melapor tanpa membantu', 'Menyindir di grup', 'Menunda tugas juga'], [2,5,3,1,1], 'Saling mendukung menjaga keberhasilan tim.'],
+            ['Terjadi perbedaan pendapat tajam dalam rapat antarinstansi. Sikap Anda...', ['Diam agar aman', 'Mendengar kedua pihak dan menawarkan titik temu berbasis data', 'Membela instansi secara emosional', 'Keluar rapat', 'Ikut pihak senior saja'], [2,5,2,1,3], 'Solusi berbasis data membangun kepercayaan lintas instansi.'],
+            ['Anda memperoleh informasi penting yang berguna bagi tim. Anda...', ['Menyimpan untuk diri sendiri', 'Segera membagikan dan mendiskusikannya agar semua selaras', 'Menunggu diminta', 'Membagikan ke teman dekat saja', 'Mengabaikannya'], [1,5,3,2,1], 'Berbagi pengetahuan mempercepat kinerja tim.'],
+            ['Dua rekan kerja berselisih dan enggan berkomunikasi. Sikap Anda...', ['Ikut memihak', 'Memfasilitasi dialog santai meluruskan kesalahpahaman', 'Membiarkan saja', 'Menyebarkan gosip', 'Usul keduanya keluar'], [1,5,2,1,2], 'Peran mediator menjaga keharmonisan tim.'],
+            ['Saat diklat nasional, Anda bertemu ASN dari berbagai daerah. Anda...', ['Hanya bergaul dengan daerah asal', 'Proaktif berkenalan, bertukar praktik baik, dan membangun jejaring', 'Main ponsel saat jeda', 'Sungkan memulai obrolan', 'Membandingkan keburukan instansi'], [2,5,1,3,1], 'Jejaring nasional memperkaya kolaborasi.'],
+            ['Rekan meminta masukan atas draf laporannya. Cara Anda...', ['Memuji walau salah', 'Memberi evaluasi objektif, santun, dan saran perbaikan konkret', 'Mengkritik pedas di umum', 'Menolak membaca', 'Memperbaiki diam-diam'], [2,5,1,2,3], 'Umpan balik konstruktif meningkatkan kualitas tim.']
+        ],
+        'Sosial Budaya': [
+            ['Dimutasi ke daerah bertradisi berbeda dan rapat memakai bahasa lokal. Anda...', ['Minta pakai bahasa Indonesia saja', 'Minta bantuan terjemahan sopan sambil belajar bahasa setempat', 'Pura-pura mengerti', 'Usul pindah kembali', 'Tunggu ringkasan tertulis'], [2,5,1,1,4], 'Menghargai budaya lokal meningkatkan adaptabilitas.'],
+            ['Ada tradisi makan bersama dengan menu tak sesuai pantangan Anda. Anda...', ['Tidak pernah hadir', 'Tetap hadir menjaga kebersamaan sambil membawa menu alternatif secara santun', 'Memprotes panitia', 'Mengkritik selera rekan', 'Minta tradisi dihapus'], [2,5,1,1,1], 'Kebersamaan tetap terjaga tanpa melanggar prinsip pribadi.'],
+            ['Nada bicara rekan dari daerah lain terdengar keras. Sikap Anda...', ['Menganggapnya marah', 'Memahami latar belakang budayanya dan berkomunikasi tanpa prasangka', 'Membalas nada keras', 'Membicarakan di belakang', 'Melapor ke kepegawaian'], [2,5,1,1,2], 'Kecerdasan budaya mencegah salah tafsir.'],
+            ['Warga mengundang ke acara adat di akhir pekan. Respons Anda...', ['Menolak karena libur', 'Hadir menghormati adat untuk mempererat hubungan sosial', 'Datang sebentar tanpa pamit', 'Mengkritik adat', 'Minta uang transport'], [2,5,2,1,1], 'Partisipasi sosial memperkuat kepercayaan warga.'],
+            ['Rekan berbeda agama merayakan hari besarnya. Anda...', ['Acuh tak acuh', 'Mengucapkan selamat tulus dan membantu penyesuaian piket bila perlu', 'Mempersoalkan perbedaan', 'Menghindari obrolan', 'Melarang perayaan'], [2,5,1,1,1], 'Toleransi aktif memperkuat kerukunan kerja.'],
+            ['Rekan melontarkan candaan merendahkan suku tertentu. Anda...', ['Ikut tertawa', 'Mengingatkan dengan tenang bahwa itu menyinggung dan tak sesuai nilai ASN', 'Mendiamkan', 'Menyebarkan ke grup', 'Membalas mengejek'], [1,5,2,1,1], 'Ketegasan santun menjaga lingkungan inklusif.'],
+            ['Merancang sosialisasi program di masyarakat majemuk, pendekatan terbaik...', ['Satu format kaku', 'Menyesuaikan bahasa, contoh, dan saluran dengan budaya setempat', 'Hanya warga kota', 'Dokumen teknis rumit', 'Abaikan tokoh lokal'], [2,5,1,2,1], 'Komunikasi peka budaya lebih mudah diterima.']
+        ],
+        'Adaptasi TIK': [
+            ['Rekan mengunggah data pribadi warga ke AI publik gratis. Sikap Anda...', ['Ikut memakai demi cepat', 'Mengingatkan risiko kebocoran data dan menyarankan AI hanya untuk data teranonimkan', 'Membiarkan saja', 'Menolak AI total', 'Tanya pimpinan dulu'], [1,5,2,3,4], 'Adaptasi TIK 2026 wajib memperhatikan etika dan keamanan data.'],
+            ['Rekan senior kesulitan memakai aplikasi persuratan elektronik baru. Anda...', ['Suruh pakai kertas saja', 'Mendampingi dengan sabar dan membuat panduan ringkas', 'Mengeluh lambat', 'Ambil alih selamanya', 'Suruh kursus berbayar'], [1,5,2,3,2], 'Pendampingan mempercepat transformasi digital.'],
+            ['Ada email mencurigakan meminta kata sandi akun dinas (phishing). Anda...', ['Kirim sandi agar tak diblokir', 'Tidak klik tautan, jaga sandi, dan lapor ke tim keamanan siber', 'Teruskan ke grup', 'Balas dengan marah', 'Hapus tanpa lapor'], [1,5,1,2,3], 'Kesadaran keamanan siber wajib dimiliki ASN.'],
+            ['Mengolah ribuan baris data secara manual memakan waktu 3 hari. Anda...', ['Tetap manual agar aman', 'Mempelajari otomasi rumus/skrip pengolahan data yang aman dan efisien', 'Minta 5 anak magang', 'Menunda tenggat', 'Abaikan sebagian data'], [2,5,3,1,1], 'Pemanfaatan teknologi meningkatkan efisiensi kerja.'],
+            ['Saat WFH di ruang publik hendak akses dokumen internal, Anda...', ['Pakai Wi-Fi publik terbuka', 'Pakai koneksi pribadi/VPN resmi dan kunci layar saat ditinggal', 'Minta rekan foto lewat chat', 'Salin ke flashdisk umum', 'Buka tautan publik'], [1,5,2,1,1], 'Keamanan jaringan dan perangkat wajib dijaga.'],
+            ['Pimpinan minta ringkasan tren bulanan mudah dipahami. Anda...', ['Kirim tabel mentah', 'Mengolah menjadi dasbor grafik visual interaktif yang informatif', 'Bacakan lewat telepon', 'Menolak karena tak biasa', 'Tunggu staf IT'], [2,5,2,1,3], 'Visualisasi data mendukung keputusan cepat.'],
+            ['Memakai AI generatif untuk menyusun draf naskah dinas, prinsip utamanya...', ['Kirim tanpa baca ulang', 'Verifikasi akurasi fakta, sunting sesuai kaidah resmi, dan bertanggung jawab penuh', 'Hapus nama penulis', 'Andalkan AI untuk hukum sensitif', 'Sembunyikan kesulitan menulis'], [1,5,2,1,2], 'Prinsip human-in-the-loop menjaga akurasi.'],
+            ['Arsip kantor pindah ke penyimpanan awan (cloud) resmi. Sikap Anda...', ['Simpan di PC pribadi saja', 'Menata folder cloud terstruktur, atur hak akses, dan rutin cadangkan', 'Simpan di cloud pribadi gratis', 'Mengeluh berubah', 'Hapus arsip lama'], [2,5,1,2,1], 'Tata kelola cloud resmi meningkatkan keamanan.']
+        ],
+        'Profesionalisme': [
+            ['Diberi dua tugas mendesak bersamaan. Langkah paling profesional...', ['Kerjakan asal-asalan', 'Menyusun skala prioritas, komunikasikan estimasi, dan selesaikan terukur', 'Mengeluh tidak adil', 'Menunda keduanya', 'Suruh rekan kerjakan'], [1,5,2,1,2], 'Manajemen prioritas dan komunikasi proaktif.'],
+            ['Rekan pulang lebih awal tanpa izin saat beban menumpuk. Anda...', ['Ikut pulang awal', 'Tetap fokus menuntaskan target sesuai aturan', 'Memarahi di depan umum', 'Protes dengan malas', 'Menyindir di sosmed'], [1,5,2,1,1], 'Konsistensi kinerja meski di situasi kurang ideal.'],
+            ['Atasan mengkritik tajam hasil laporan Anda di rapat. Respons Anda...', ['Membela diri emosional', 'Menerima terbuka, catat perbaikan, dan sempurnakan tepat waktu', 'Tersinggung lalu pasif', 'Menyalahkan divisi lain', 'Mengundurkan diri'], [1,5,2,2,1], 'Keterbukaan terhadap evaluasi mendorong peningkatan mutu.'],
+            ['Aturan kebijakan berubah mendadak jelang peluncuran program. Anda...', ['Pakai aturan lama', 'Segera pelajari aturan baru dan sesuaikan rencana tim dengan cepat', 'Salahkan pembuat kebijakan', 'Tunggu program batal', 'Berhenti bekerja'], [1,5,2,1,2], 'Ketangkasan beradaptasi (agility) sangat penting.'],
+            ['Di luar pelatihan wajib kantor, untuk meningkatkan kompetensi Anda...', ['Tunggu ditunjuk pimpinan', 'Mandiri ikuti webinar, kursus relevan, dan baca literatur baru', 'Merasa ilmu kuliah cukup', 'Kejar sertifikat saja', 'Hindari tugas baru'], [3,5,1,2,1], 'Pembelajaran sepanjang hayat menjaga keahlian.'],
+            ['Tugas selesai 1 jam lebih awal sebelum jam pulang. Tindakan Anda...', ['Langsung pulang tanpa izin', 'Merapikan dokumentasi, rencana besok, atau tawarkan bantuan pada tim', 'Main gim keras-keras', 'Tidur di meja', 'Mengobrol buang waktu'], [1,5,1,1,2], 'Memanfaatkan waktu kerja secara produktif.'],
+            ['Diminta menggantikan rekan sakit untuk presentasi penting. Anda...', ['Menolak mentah-mentah', 'Menerima tanggung jawab, pelajari inti cepat, dan sajikan optimal', 'Membaca slide datar', 'Suruh peserta baca sendiri', 'Minta acara batal'], [1,5,2,1,2], 'Keandalan mengambil tanggung jawab darurat.'],
+            ['Standar kinerja tahunan dinaikkan pimpinan. Respons Anda...', ['Protes keberatan', 'Menerima sebagai tantangan dan susun strategi kerja efisien', 'Kerjakan seadanya', 'Cari alasan gagal', 'Minta pindah unit santai'], [1,5,2,2,1], 'Orientasi hasil terbuka pada peningkatan target.']
+        ],
+        'Anti-Radikalisme': [
+            ['Di grup kantor, rekan sebar artikel intoleran menolak pimpinan berbeda identitas. Anda...', ['Keluar grup diam-diam', 'Meluruskan tenang menegaskan kebhinekaan dan netralitas ASN serta lapor bila berlanjut', 'Memaki pengirim', 'Mengabaikan penuh', 'Ingatkan pribadi saja'], [2,5,1,3,4], 'Keteguhan pada Pancasila disertai pelaporan berjenjang.'],
+            ['Tetangga mengajak kajian tertutup yang menentang Pancasila & NKRI. Anda...', ['Hadir tak enak menolak', 'Menolak tegas sopan, jaga jarak, dan lapor indikasi mencurigakan ke berwenang', 'Rekam lalu sebar sosmed', 'Mendebat fisik', 'Ajak rekan mengecek'], [1,5,2,1,1], 'Kesetiaan mutlak pada Pancasila dan NKRI.'],
+            ['Muncul ujaran kebencian SARA di komentar sosmed resmi instansi. Anda...', ['Biarkan agar ramai', 'Hapus sesuai pedoman etika, edukasi santun, dan dokumentasikan bila ancam hukum', 'Balas dengan emosi', 'Tutup akun selamanya', 'Sukai komentar'], [1,5,1,2,1], 'Moderasi digital mencegah eskalasi konflik SARA.'],
+            ['Kenalan sebar narasi ekstremisme memusuhi kelompok berbeda. Anda...', ['Bagikan ulang', 'Tidak sebar, verifikasi fakta, dan kedepankan narasi moderasi & persatuan', 'Putus kerja tanpa jelas', 'Anggap wajar saja', 'Ikut memprovokasi'], [1,5,2,2,1], 'Berpikir kritis dan moderasi menangkal ekstremisme.'],
+            ['Pembicara di forum warga menyebut hukum nasional tak perlu dipatuhi. Anda...', ['Mengangguk setuju', 'Sampaikan argumentatif & santun pentingnya supremasi hukum bagi keadilan semua', 'Berteriak menyela', 'Keluar banting pintu', 'Diam membiarkan'], [1,5,1,1,2], 'Menegaskan supremasi hukum menjaga ketertiban.'],
+            ['Menjadi panitia acara kebangsaan lintas komunitas, langkah terbaik...', ['Undang satu kelompok besar', 'Rancang acara inklusif libatkan semua elemen untuk perkuat persatuan', 'Tolak karena takut beda', 'Buat tertutup', 'Serahkan ke satu pihak'], [1,5,2,1,2], 'Inklusivitas adalah benteng melawan radikalisme.']
+        ]
+    };
+
+    function generateFullPackage(pkgId) {
+        const rng = createRng(pkgId * 2654435761 + 2026);
+        const questions = [];
+        let qNum = 1;
+
+        Object.keys(TWK_BASE).forEach(sub => {
+            TWK_BASE[sub].forEach(item => {
+                const n = pick(rng, NAMES), r = pick(rng, ROLES), a = pick(rng, AGENCIES);
+                const shuf = shuffleWithMap(rng, item.o, item.a);
+                questions.push({ id: qNum++, pkg: pkgId, cat: 'TWK', sub, q: item.q(n, r, a), o: shuf.options, a: shuf.answer, exp: item.exp });
+            });
+        });
+
+        for (let i = 0; i < 4; i++) {
+            const pct1 = rInt(rng, 18, 42), pct2 = rInt(rng, 3, 9);
+            const topics = [
+                { t: `transportasi publik massal menurunkan kemacetan ${pct1}% sementara kota yang hanya melebarkan jalan tetap macet`, c: 'Pengembangan transportasi publik cenderung lebih efektif mengatasi kemacetan daripada sekadar melebarkan jalan', w: ['Pelebaran jalan selalu merusak alam', 'Semua kota wajib menghapus jalan tol', 'Jumlah penduduk tidak memengaruhi lalu lintas', 'Warga tidak suka angkutan umum'] },
+                { t: `desa dengan akses internet cepat mengalami kenaikan transaksi UMKM ${pct1}% per tahun dibanding ${pct2}% pada desa tanpa internet`, c: 'Akses internet cepat berkorelasi kuat dengan pertumbuhan transaksi UMKM desa', w: ['Desa tanpa internet pasti bangkrut', 'Tidak ada faktor lain selain internet', 'Semua warga desa mahir pemasaran digital', 'Bantuan tunai menyebabkan transaksi turun'] },
+                { t: `siswa yang rutin membuat mind map meraih rata-rata ${pct1 + 45} dibanding kelompok hafalan semalam`, c: 'Metode belajar terstruktur cenderung menghasilkan pemahaman dan nilai lebih baik', w: ['Hafalan semalam menjamin kelulusan', 'Mind map adalah satu-satunya metode sah', 'Nilai tinggi diraih tanpa belajar', 'Siswa tidak membutuhkan buku pelajaran'] },
+                { t: `instansi yang menerapkan layanan digital memangkas waktu tunggu ${pct1}% namun loket fisik tetap penting bagi lansia`, c: 'Transformasi digital paling efektif jika tetap disertai pendampingan aksesibel bagi seluruh kelompok warga', w: ['Seluruh loket fisik wajib ditutup permanen', 'Lansia tidak boleh mengakses layanan publik', 'Digitalisasi selalu memperlambat layanan', 'Teknologi menggantikan kebutuhan aturan'] }
+            ];
+            const tp = topics[i];
+            const shuf = shuffleWithMap(rng, [tp.c, ...tp.w], 0);
+            questions.push({ id: qNum++, pkg: pkgId, cat: 'TIU', sub: 'Penalaran Induktif', isNew: true, q: `Berdasarkan pengamatan data pada beberapa wilayah (Paket ${pkgId}), ditemukan bahwa ${tp.t}. Generalisasi induktif paling kuat adalah...`, o: shuf.options, a: shuf.answer, exp: 'Penalaran induktif merumuskan kecenderungan paling kuat berdasarkan pola data tanpa klaim absolut berlebihan.' });
+        }
+
+        for (let i = 0; i < 4; i++) {
+            const pName = pick(rng, NAMES);
+            const syl = [
+                { q: `Premis 1: Semua peserta yang lulus seleksi administrasi berhak mengikuti SKD.\nPremis 2: Sebagian peserta yang berhak mengikuti SKD mengikuti bimbel.\nKesimpulan pasti benar adalah...`, o: ['Sebagian peserta yang berhak mengikuti SKD tidak mengikuti bimbel', 'Semua yang lulus administrasi ikut bimbel', 'Semua peserta bimbel lulus administrasi', 'Tidak ada yang ikut SKD', 'Sebagian yang tidak lulus ikut SKD'], e: '"Sebagian X adalah Y" berimplikasi "Sebagian X bukan Y".' },
+                { q: `Premis 1: Jika hari ini hujan lebat, maka upacara diundur.\nPremis 2: Upacara tidak diundur.\nKesimpulan logisnya adalah...`, o: ['Hari ini tidak hujan lebat', 'Hari ini hujan gerimis', 'Besok akan hujan', 'Lapangan sedang diperbaiki', 'Tidak dapat disimpulkan'], e: 'Modus Tollens: p → q, ¬q ⟹ ¬p.' },
+                { q: `Premis 1: Semua ASN wajib menjunjung nilai BerAKHLAK.\nPremis 2: ${pName} adalah seorang ASN.\nKesimpulan tepat adalah...`, o: [`${pName} wajib menjunjung nilai BerAKHLAK`, `${pName} mungkin menjunjung BerAKHLAK`, `Sebagian ASN bukan ${pName}`, 'Tidak ada hubungan', 'Semua yang BerAKHLAK adalah ASN'], e: 'Modus Ponens kategoris.' },
+                { q: `Premis 1: Tidak ada koruptor yang berintegritas tinggi.\nPremis 2: Semua pejabat teladan berintegritas tinggi.\nKesimpulan sah adalah...`, o: ['Tidak ada pejabat teladan yang merupakan koruptor', 'Sebagian pejabat teladan adalah koruptor', 'Semua yang berintegritas adalah pejabat', 'Semua koruptor adalah pejabat', 'Tidak dapat disimpulkan'], e: 'Himpunan koruptor dan berintegritas tinggi saling lepas.' }
+            ][i];
+            const shuf = shuffleWithMap(rng, syl.o, 0);
+            questions.push({ id: qNum++, pkg: pkgId, cat: 'TIU', sub: 'Silogisme', q: syl.q, o: shuf.options, a: shuf.answer, exp: syl.e });
+        }
+
+        for (let i = 0; i < 4; i++) {
+            const uniq = ['Andi', 'Bella', 'Candra', 'Dina', 'Eko'];
+            const shift = (pkgId + i) % 5;
+            const rot = uniq.map((_, idx) => uniq[(idx + shift) % 5]);
+            const qText = i % 2 === 0
+                ? `Lima peserta (${rot.join(', ')}) duduk berjajar nomor 1–5 dari kiri:\n• ${rot[2]} duduk di kursi 3.\n• ${rot[1]} tepat di kiri ${rot[2]}.\n• ${rot[3]} tepat di kiri ${rot[4]}.\n• ${rot[0]} di salah satu ujung.\nSiapakah di kursi nomor 1?`
+                : `Dari lima nilai ujian:\n• ${rot[1]} > ${rot[0]}\n• ${rot[2]} > ${rot[1]}\n• ${rot[3]} < ${rot[0]}\n• ${rot[4]} > ${rot[2]}\nSiapakah yang memperoleh nilai tertinggi?`;
+            const shuf = shuffleWithMap(rng, rot, i % 2 === 0 ? 0 : 4);
+            questions.push({ id: qNum++, pkg: pkgId, cat: 'TIU', sub: 'Analitis', q: qText, o: shuf.options, a: shuf.answer, exp: i % 2 === 0 ? `Susunan kursi: 1=${rot[0]}, 2=${rot[1]}, 3=${rot[2]}, 4=${rot[3]}, 5=${rot[4]}.` : `Urutan tertinggi ke terendah: ${rot[4]} > ${rot[2]} > ${rot[1]} > ${rot[0]} > ${rot[3]}.` });
+        }
+
+        for (let i = 0; i < 5; i++) {
+            const a = rInt(rng, 12, 35) * 4, b = rInt(rng, 8, 25) * 4;
+            const ans = Math.round(0.25 * a + 0.5 * b);
+            const shuf = shuffleWithMap(rng, [ans, ans+5, ans-5, ans+10, ans+15].map(String), 0);
+            questions.push({ id: qNum++, pkg: pkgId, cat: 'TIU', sub: 'Berhitung Cepat', q: `Hasil dari 25% × ${a} + 1/2 × ${b} adalah...`, o: shuf.options, a: shuf.answer, exp: `25% × ${a} = ${a/4}, dan 1/2 × ${b} = ${b/2}. Total = ${ans}.` });
+        }
+
+        for (let i = 0; i < 5; i++) {
+            const start = rInt(rng, 2, 15), seq = [start];
+            if (i % 2 === 0) {
+                const step = rInt(rng, 2, 6);
+                for (let k = 1; k <= 5; k++) seq.push(seq[k-1] + step + (k-1)*2);
+                const ans = seq.pop();
+                const shuf = shuffleWithMap(rng, [ans, ans+2, ans-2, ans+4, ans-4].map(String), 0);
+                questions.push({ id: qNum++, pkg: pkgId, cat: 'TIU', sub: 'Deret Angka', q: `Tentukan angka selanjutnya dari deret: ${seq.join(', ')}, ...`, o: shuf.options, a: shuf.answer, exp: `Pola selisih bertambah +2 setiap langkah. Angka berikutnya adalah ${ans}.` });
+            } else {
+                const diff = rInt(rng, 3, 9);
+                for (let k = 1; k <= 5; k++) seq.push(start + k * diff);
+                const ans = seq.pop();
+                const shuf = shuffleWithMap(rng, [ans, ans+diff, ans-1, ans+2, ans+3].map(String), 0);
+                questions.push({ id: qNum++, pkg: pkgId, cat: 'TIU', sub: 'Deret Angka', q: `Tentukan angka selanjutnya dari deret: ${seq.join(', ')}, ...`, o: shuf.options, a: shuf.answer, exp: `Pola aritmatika tetap +${diff} setiap suku. Angka berikutnya = ${ans}.` });
+            }
+        }
+
+        for (let i = 0; i < 5; i++) {
+            const pVal = rInt(rng, 10, 40), qVal = rInt(rng, 10, 40), rVal = pVal * 2;
+            const rel = pVal < qVal ? 'P < Q < R' : pVal > qVal ? 'Q < P < R' : 'P = Q < R';
+            const uniqOpts = [...new Set([rel, 'P > Q > R', 'P = Q = R', 'R < Q < P', 'Hubungan tidak dapat ditentukan'])];
+            while (uniqOpts.length < 5) uniqOpts.push(`Q = ${uniqOpts.length}P`);
+            const shuf = shuffleWithMap(rng, uniqOpts.slice(0,5), 0);
+            questions.push({ id: qNum++, pkg: pkgId, cat: 'TIU', sub: 'Perbandingan Kuantitatif', q: `Diketahui:\n• P = ${pVal}\n• Q = ${qVal}\n• R = 2 × P\nHubungan yang tepat antara P, Q, dan R adalah...`, o: shuf.options, a: shuf.answer, exp: `Nilai P = ${pVal}, Q = ${qVal}, R = ${rVal}. Maka hubungan benar: ${rel}.` });
+        }
+
+        for (let i = 0; i < 4; i++) {
+            const speed = rInt(rng, 4, 8) * 10, time = rInt(rng, 2, 5), dist = speed * time;
+            const shuf = shuffleWithMap(rng, [`${dist} km`, `${dist+20} km`, `${dist-20} km`, `${dist+40} km`, `${dist+10} km`], 0);
+            questions.push({ id: qNum++, pkg: pkgId, cat: 'TIU', sub: 'Soal Cerita', q: `Sebuah kendaraan melaju dengan kecepatan rata-rata ${speed} km/jam selama ${time} jam tanpa berhenti. Jarak total yang ditempuh adalah...`, o: shuf.options, a: shuf.answer, exp: `Jarak = Kecepatan × Waktu = ${speed} × ${time} = ${dist} km.` });
+        }
+
+        const colors = ['#102a56', '#1e40af', '#0f766e', '#7c2d12', '#4c1d95'];
+        const fCol = colors[pkgId % colors.length];
+        const startAng = ((pkgId - 1) % 4) * 90, stepAng = pkgId % 2 === 0 ? 90 : 270;
+        const ansAng = (startAng + 4 * stepAng) % 360;
+        const angLabels = { 0: 'Menghadap ke atas (0°)', 90: 'Menghadap ke kanan (90°)', 180: 'Menghadap ke bawah (180°)', 270: 'Menghadap ke kiri (270°)' };
+        const sShuf = shuffleWithMap(rng, [angLabels[ansAng], angLabels[(ansAng+90)%360], angLabels[(ansAng+180)%360], angLabels[(ansAng+270)%360], 'Diagonal kanan atas (45°)'], 0);
+        questions.push({ id: qNum++, pkg: pkgId, cat: 'TIU', sub: 'Figural • Serial', media: makeSerialSVG(startAng, stepAng, fCol), q: 'Perhatikan pola rotasi panah pada gambar serial berikut. Arah panah yang tepat untuk kotak (?) adalah...', o: sShuf.options, a: sShuf.answer, exp: `Panah berotasi konstan ${stepAng === 90 ? '90° searah' : '90° berlawanan'} jarum jam setiap langkah.` });
+
+        const shapesPool = [['square','circle','triangle'], ['circle','triangle','square'], ['triangle','square','circle']];
+        const sp = shapesPool[pkgId % 3];
+        const shNames = { square: 'Persegi', circle: 'Lingkaran', triangle: 'Segitiga' };
+        const aShuf = shuffleWithMap(rng, [`${shNames[sp[1]]} penuh berwarna`, `${shNames[sp[1]]} kosong tanpa warna`, `${shNames[sp[0]]} penuh berwarna`, `${shNames[sp[2]]} penuh berwarna`, `Dua ${shNames[sp[1]].toLowerCase()} kecil`], 0);
+        questions.push({ id: qNum++, pkg: pkgId, cat: 'TIU', sub: 'Figural • Analogi', media: makeAnalogySVG(sp[0], sp[1], fCol), q: 'Perhatikan hubungan pasangan gambar kiri, lalu terapkan pada gambar kanan. Jawaban yang tepat adalah...', o: aShuf.options, a: aShuf.answer, exp: 'Bentuk tetap sama namun isian berubah dari kosong menjadi penuh berwarna.' });
+
+        const m1Shuf = shuffleWithMap(rng, [`${shNames[sp[2]]} dengan gabungan garis vertikal dan horizontal (+)`, `${shNames[sp[2]]} dengan garis vertikal saja`, `${shNames[sp[2]]} dengan dua garis diagonal`, `${shNames[sp[2]]} penuh berwarna`, `${shNames[sp[2]]} kosong tanpa garis`], 0);
+        questions.push({ id: qNum++, pkg: pkgId, cat: 'TIU', sub: 'Figural • Matriks 3×3', isNew: true, media: makeMatrixOverlaySVG(sp, fCol), q: 'Perhatikan matriks 3×3 berikut. Gambar yang tepat untuk mengisi kotak tanda tanya (?) adalah...', o: m1Shuf.options, a: m1Shuf.answer, exp: `Kolom 3 adalah gabungan garis Kolom 1 (vertikal) dan Kolom 2 (horizontal) pada bentuk baris ke-3 (${shNames[sp[2]]}).` });
+
+        const m2Shuf = shuffleWithMap(rng, [`3 ${shNames[sp[2]].toLowerCase()} berwarna sejajar`, `2 ${shNames[sp[2]].toLowerCase()} berwarna`, `1 ${shNames[sp[2]].toLowerCase()} berwarna`, `3 ${shNames[sp[0]].toLowerCase()} berwarna`, `3 ${shNames[sp[1]].toLowerCase()} berwarna`], 0);
+        questions.push({ id: qNum++, pkg: pkgId, cat: 'TIU', sub: 'Figural • Matriks 3×3', isNew: true, media: makeMatrixCountSVG(sp, fCol), q: 'Perhatikan matriks 3×3 berikut. Elemen yang tepat untuk menggantikan tanda tanya (?) adalah...', o: m2Shuf.options, a: m2Shuf.answer, exp: `Setiap baris memiliki bentuk tetap dan kolom bertambah +1 jumlah (1 → 2 → 3).` });
+
+        Object.keys(TKP_TEMPLATES).forEach(sub => {
+            TKP_TEMPLATES[sub].forEach(tpl => {
+                const tagged = tpl[1].map((txt, idx) => ({ txt, sc: tpl[2][idx] }));
+                for (let i = tagged.length - 1; i > 0; i--) {
+                    const j = Math.floor(rng() * (i + 1));
+                    [tagged[i], tagged[j]] = [tagged[j], tagged[i]];
+                }
+                questions.push({ id: qNum++, pkg: pkgId, cat: 'TKP', sub, isNew: sub === 'Adaptasi TIK', q: tpl[0], o: tagged.map(t => t.txt), scores: tagged.map(t => t.sc), exp: tpl[3] });
+            });
+        });
+
+        return questions;
+    }
+
+    function getQuestionsForSession(pkgId, lengthMode) {
+        const all = generateFullPackage(pkgId);
+        if (lengthMode === 'FULL') return all;
+        const twk = all.filter(q => q.cat === 'TWK').slice(0, 10);
+        const tiuAll = all.filter(q => q.cat === 'TIU');
+        const tiu = [...tiuAll.slice(0, 6), ...tiuAll.slice(-4)];
+        const tkp = all.filter(q => q.cat === 'TKP').slice(0, 10);
+        return [...twk, ...tiu, ...tkp].map((q, idx) => ({ ...q, id: idx + 1 }));
+    }
+
+    // =========================================================================
+    // 4. STATE & HELPER UI
+    // =========================================================================
+    const PG_RULES = {
+        FULL:  { TWK: 65, TIU: 80, TKP: 166, timeSec: 100 * 60, totalQ: 110, label: 'Versi Penuh (110 Soal / 100 Menit)' },
+        SHORT: { TWK: 22, TIU: 27, TKP: 33,  timeSec: 27 * 60,  totalQ: 30,  label: 'Versi Pendek (30 Soal / 27 Menit)' }
+    };
+
+    let lobbyState = { selectedPkg: 1, lengthMode: 'FULL' };
+    let state = {
+        roomCode: null,
+        isHost: false,
+        roomData: null,
+        players: [],
+        questions: [],
+        currentIndex: 0,
+        navFilter: 'ALL',
+        reviewFilter: 'ALL',
+        answers: {},
+        doubts: {},
+        examStartedLocally: false,
+        examFinishedLocally: false,
+        timeRemaining: 6000,
+        timerInterval: null
+    };
+
+    const formatTime = s => `${String(Math.floor(Math.max(0, s)/60)).padStart(2,'0')}:${String(Math.max(0, s)%60).padStart(2,'0')}`;
+    const genRoomCode = () => {
+        const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        let res = '';
+        for (let i = 0; i < 6; i++) res += chars.charAt(Math.floor(Math.random() * chars.length));
+        return res;
+    };
+
+    let toastTimer = null;
+    function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.remove('hidden');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    function showModal(title, message, confirmText, onConfirm, showCancel = true) {
+        document.getElementById('modalTitle').textContent = title;
+        document.getElementById('modalMessage').textContent = message;
+        document.getElementById('modalConfirmBtn').textContent = confirmText;
+        document.getElementById('modalCancelBtn').style.display = showCancel ? 'inline-block' : 'none';
+        const modal = document.getElementById('customModal');
+        modal.classList.remove('hidden'); modal.classList.add('flex');
+        const close = () => { modal.classList.add('hidden'); modal.classList.remove('flex'); };
+        document.getElementById('modalCancelBtn').onclick = close;
+        document.getElementById('modalConfirmBtn').onclick = () => { close(); if (onConfirm) onConfirm(); };
+    }
+
+    function showView(viewId) {
+        ['homeView', 'lobbyView', 'examView', 'resultView'].forEach(id => {
+            const el = document.getElementById(id);
+            if (id === viewId) { el.classList.remove('hidden'); el.classList.add('flex'); }
+            else { el.classList.add('hidden'); el.classList.remove('flex'); }
+        });
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function cleanupListeners() {
+        if (unsubRoom) { unsubRoom(); unsubRoom = null; }
+        if (unsubPlayers) { unsubPlayers(); unsubPlayers = null; }
+        if (state.timerInterval) { clearInterval(state.timerInterval); state.timerInterval = null; }
+    }
+
+    // =========================================================================
+    // 5. MENU ROOM (BUAT & GABUNG ROOM)
+    // =========================================================================
+    const tabCreateBtn = document.getElementById('tabCreateBtn');
+    const tabJoinBtn = document.getElementById('tabJoinBtn');
+    tabCreateBtn.onclick = () => {
+        tabCreateBtn.className = 'py-3.5 px-4 text-sm font-extrabold text-bkn-900 bg-white border-b-2 border-bkn-900 transition flex items-center justify-center gap-2';
+        tabJoinBtn.className = 'py-3.5 px-4 text-sm font-bold text-slate-500 hover:text-slate-800 border-b-2 border-transparent transition flex items-center justify-center gap-2';
+        document.getElementById('panelCreateRoom').classList.remove('hidden');
+        document.getElementById('panelJoinRoom').classList.add('hidden');
+    };
+    tabJoinBtn.onclick = () => {
+        tabJoinBtn.className = 'py-3.5 px-4 text-sm font-extrabold text-bkn-900 bg-white border-b-2 border-bkn-900 transition flex items-center justify-center gap-2';
+        tabCreateBtn.className = 'py-3.5 px-4 text-sm font-bold text-slate-500 hover:text-slate-800 border-b-2 border-transparent transition flex items-center justify-center gap-2';
+        document.getElementById('panelJoinRoom').classList.remove('hidden');
+        document.getElementById('panelCreateRoom').classList.add('hidden');
+    };
+
+    function renderPackageGrid() {
+        const grid = document.getElementById('packageGrid');
+        grid.innerHTML = '';
+        for (let i = 1; i <= 20; i++) {
+            const active = lobbyState.selectedPkg === i;
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = `py-2 px-1 rounded-xl border-2 text-center transition ${
+                active ? 'border-bkn-900 bg-bkn-900 text-white shadow-sm' : 'border-slate-200 bg-white text-slate-800 hover:border-bkn-700'
+            }`;
+            btn.innerHTML = `<div class="text-xs font-extrabold">Paket ${i}</div>`;
+            btn.onclick = () => { lobbyState.selectedPkg = i; renderPackageGrid(); updateSummary(); };
+            grid.appendChild(btn);
+        }
+    }
+
+    function updateSummary() {
+        const rule = PG_RULES[lobbyState.lengthMode];
+        document.getElementById('selectedPkgSummary').textContent = `Paket ${lobbyState.selectedPkg} • ${rule.label}`;
+    }
+
+    document.querySelectorAll('input[name="testLength"]').forEach(r => {
+        r.addEventListener('change', () => {
+            lobbyState.lengthMode = document.querySelector('input[name="testLength"]:checked').value;
+            document.querySelectorAll('[data-length-card]').forEach(c => {
+                const isSel = c.getAttribute('data-length-card') === lobbyState.lengthMode;
+                c.className = isSel
+                    ? 'flex items-start gap-2.5 p-3 rounded-xl border-2 border-bkn-900 bg-blue-50/70 cursor-pointer transition'
+                    : 'flex items-start gap-2.5 p-3 rounded-xl border-2 border-slate-200 bg-white cursor-pointer transition hover:border-bkn-700';
+            });
+            updateSummary();
+        });
+    });
+
+    // Buat Room (Host)
+    document.getElementById('createRoomBtn').onclick = async () => {
+        if (!db || !currentUser) return showToast('Koneksi Firebase belum siap. Mohon tunggu sebentar.');
+        const hostName = document.getElementById('hostNameInput').value.trim() || 'Host';
+        const code = genRoomCode();
+        const rule = PG_RULES[lobbyState.lengthMode];
+
+        try {
+            await setDoc(roomDocRef(code), {
+                code,
+                hostUid: currentUser.uid,
+                hostName,
+                pkgId: lobbyState.selectedPkg,
+                lengthMode: lobbyState.lengthMode,
+                totalQ: rule.totalQ,
+                timeSec: rule.timeSec,
+                status: 'waiting',
+                startedAtMs: null,
+                createdAtMs: Date.now()
+            });
+            await setDoc(playerDocRef(code, currentUser.uid), {
+                uid: currentUser.uid,
+                name: hostName,
+                isHost: true,
+                status: 'waiting',
+                answeredCount: 0,
+                twk: 0, tiu: 0, tkp: 0, total: 0,
+                passed: false, timeUsedSec: 0,
+                joinedAtMs: Date.now()
+            });
+            enterRoom(code, true);
+        } catch (err) {
+            console.error(err);
+            showModal('Gagal Membuat Room', 'Terjadi kesalahan saat membuat room. Silakan coba lagi.', 'OK', null, false);
+        }
+    };
+
+    // Gabung Room (Peserta)
+    document.getElementById('joinRoomBtn').onclick = async () => {
+        if (!db || !currentUser) return showToast('Koneksi Firebase belum siap. Mohon tunggu sebentar.');
+        const pName = document.getElementById('joinNameInput').value.trim() || 'Peserta';
+        const code = document.getElementById('joinCodeInput').value.trim().toUpperCase();
+        if (code.length !== 6) return showModal('Kode Tidak Valid', 'Kode Room harus terdiri dari 6 karakter huruf/angka.', 'OK', null, false);
+
+        try {
+            const snap = await getDoc(roomDocRef(code));
+            if (!snap.exists()) return showModal('Room Tidak Ditemukan', `Room dengan kode "${code}" tidak ditemukan.`, 'OK', null, false);
+            const rData = snap.data();
+            if (rData.status === 'started') return showModal('Lomba Sudah Dimulai', 'Room ini sudah memulai ujian dan tidak menerima peserta baru.', 'OK', null, false);
+
+            await setDoc(playerDocRef(code, currentUser.uid), {
+                uid: currentUser.uid,
+                name: pName,
+                isHost: rData.hostUid === currentUser.uid,
+                status: 'waiting',
+                answeredCount: 0,
+                twk: 0, tiu: 0, tkp: 0, total: 0,
+                passed: false, timeUsedSec: 0,
+                joinedAtMs: Date.now()
+            });
+            enterRoom(code, rData.hostUid === currentUser.uid);
+        } catch (err) {
+            console.error(err);
+            showModal('Gagal Bergabung', 'Terjadi kesalahan saat bergabung ke room.', 'OK', null, false);
+        }
+    };
+
+    // =========================================================================
+    // 6. SINKRONISASI LOBBY & TRANSISI MULAI BERSAMAAN
+    // =========================================================================
+    function enterRoom(code, isHost) {
+        cleanupListeners();
+        state.roomCode = code;
+        state.isHost = isHost;
+        state.examStartedLocally = false;
+        state.examFinishedLocally = false;
+        state.answers = {};
+        state.doubts = {};
+        state.currentIndex = 0;
+
+        document.getElementById('lobbyRoomCode').textContent = code;
+        document.getElementById('hostStartExamBtn').classList.toggle('hidden', !isHost);
+        document.getElementById('participantWaitNote').classList.toggle('hidden', isHost);
+
+        showView('lobbyView');
+
+        // Listener Room
+        unsubRoom = onSnapshot(roomDocRef(code), (snap) => {
+            if (!snap.exists()) return;
+            state.roomData = snap.data();
+            const rule = PG_RULES[state.roomData.lengthMode];
+            document.getElementById('lobbyPkgText').textContent = `Paket ${state.roomData.pkgId}`;
+            document.getElementById('lobbyCountText').textContent = `${rule.totalQ} Soal`;
+            document.getElementById('lobbyTimeText').textContent = `${Math.round(rule.timeSec / 60)} Menit`;
+            document.getElementById('lobbyPgText').textContent = `${rule.TWK} / ${rule.TIU} / ${rule.TKP}`;
+
+            if (state.roomData.status === 'started' && !state.examStartedLocally && !state.examFinishedLocally) {
+                startExamSimultaneously();
+            }
+        }, (err) => console.error('Room snapshot error:', err));
+
+        // Listener Players
+        unsubPlayers = onSnapshot(playersColRef(code), (snap) => {
+            const list = [];
+            snap.forEach(d => list.push(d.data()));
+            list.sort((a, b) => (a.joinedAtMs || 0) - (b.joinedAtMs || 0));
+            state.players = list.slice(0, 5);
+            renderLobbyPlayers();
+            if (state.examStartedLocally) renderLiveStandings();
+            if (state.examFinishedLocally) renderLeaderboard();
+        }, (err) => console.error('Players snapshot error:', err));
+    }
+
+    function renderLobbyPlayers() {
+        const container = document.getElementById('lobbyPlayersList');
+        container.innerHTML = '';
+        document.getElementById('lobbyPlayerCountBadge').textContent = `${state.players.length} / 5`;
+
+        state.players.forEach((p, idx) => {
+            const isMe = currentUser && p.uid === currentUser.uid;
+            const row = document.createElement('div');
+            row.className = `flex items-center justify-between p-3 rounded-xl border ${isMe ? 'bg-blue-50/80 border-bkn-800/40' : 'bg-slate-50 border-slate-200'}`;
+            row.innerHTML = `
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-8 h-8 rounded-lg bg-bkn-900 text-white text-xs font-extrabold flex items-center justify-center shrink-0">${idx + 1}</div>
+                    <div class="min-w-0">
+                        <div class="text-sm font-bold text-slate-900 truncate">${p.name} ${isMe ? '<span class="text-xs font-semibold text-bkn-700">(Anda)</span>' : ''}</div>
+                        <div class="text-[11px] text-emerald-700 font-semibold">Siap berlomba</div>
+                    </div>
+                </div>
+                ${p.isHost ? '<span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300 text-[11px] font-bold">HOST</span>' : '<span class="px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-700 text-[11px] font-semibold">Peserta</span>'}
+            `;
+            container.appendChild(row);
+        });
+    }
+
+    document.getElementById('copyRoomCodeBtn').onclick = () => {
+        const code = state.roomCode || '';
+        const ta = document.createElement('textarea');
+        ta.value = code;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast(`Kode Room "${code}" berhasil disalin!`);
+    };
+
+    document.getElementById('hostStartExamBtn').onclick = async () => {
+        if (!state.isHost || !state.roomCode) return;
+        try {
+            await updateDoc(roomDocRef(state.roomCode), {
+                status: 'started',
+                startedAtMs: Date.now()
+            });
+        } catch (err) {
+            console.error(err);
+            showToast('Gagal memulai lomba. Coba lagi.');
+        }
+    };
+
+    document.getElementById('leaveLobbyBtn').onclick = () => {
+        cleanupListeners();
+        showView('homeView');
+    };
+
+    // =========================================================================
+    // 7. ANTARMUKA UJIAN CAT BKN 2 KOLOM & TIMER TERSINKRONISASI
+    // =========================================================================
+    function startExamSimultaneously() {
+        state.examStartedLocally = true;
+        const r = state.roomData;
+        const rule = PG_RULES[r.lengthMode];
+        state.questions = getQuestionsForSession(r.pkgId, r.lengthMode);
+        state.currentIndex = 0;
+        state.navFilter = 'ALL';
+
+        document.getElementById('examHeaderMeta').textContent = `Room ${r.code} • Paket ${r.pkgId} (${rule.totalQ} Soal)`;
+        document.getElementById('navTotalText').textContent = `${state.questions.length} Soal`;
+        updateExamProgress();
+
+        showView('examView');
+        startSyncedTimer();
+        renderQuestion();
+        renderGrid();
+        renderLiveStandings();
+    }
+
+    function startSyncedTimer() {
+        if (state.timerInterval) clearInterval(state.timerInterval);
+        const box = document.getElementById('timerContainer');
+        const disp = document.getElementById('timerDisplay');
+        box.classList.remove('pulse-danger'); box.classList.add('bg-bkn-800');
+
+        const startMs = state.roomData?.startedAtMs || Date.now();
+        const totalSec = state.roomData?.timeSec || 6000;
+
+        const tick = () => {
+            const elapsedSec = Math.floor((Date.now() - startMs) / 1000);
+            state.timeRemaining = Math.max(0, totalSec - elapsedSec);
+            disp.textContent = formatTime(state.timeRemaining);
+            if (state.timeRemaining <= 300 && state.timeRemaining > 0) {
+                box.classList.remove('bg-bkn-800'); box.classList.add('pulse-danger');
+            }
+            if (state.timeRemaining <= 0) {
+                clearInterval(state.timerInterval);
+                finishExam();
+            }
+        };
+        tick();
+        state.timerInterval = setInterval(tick, 1000);
+    }
+
+    function updateExamProgress() {
+        const answeredCount = Object.keys(state.answers).length;
+        document.getElementById('examHeaderProgress').textContent = `Progres: ${answeredCount}/${state.questions.length} terjawab`;
+        if (db && currentUser && state.roomCode) {
+            updateDoc(playerDocRef(state.roomCode, currentUser.uid), {
+                status: 'playing',
+                answeredCount
+            }).catch(() => {});
+        }
+    }
+
+    function renderLiveStandings() {
+        const list = document.getElementById('liveStandingsList');
+        if (!list) return;
+        list.innerHTML = '';
+        const sorted = [...state.players].sort((a, b) => {
+            if (a.status === 'finished' && b.status !== 'finished') return -1;
+            if (b.status === 'finished' && a.status !== 'finished') return 1;
+            return (b.total || b.answeredCount || 0) - (a.total || a.answeredCount || 0);
+        });
+        sorted.forEach(p => {
+            const done = p.status === 'finished';
+            const card = document.createElement('div');
+            card.className = `p-2.5 rounded-xl border ${done ? 'bg-emerald-50 border-emerald-200' : 'bg-slate-50 border-slate-200'}`;
+            card.innerHTML = `
+                <div class="font-bold text-slate-900 truncate">${p.name}</div>
+                <div class="text-[11px] font-semibold mt-0.5 ${done ? 'text-emerald-700' : 'text-slate-500'}">
+                    ${done ? `Selesai • Skor ${p.total}` : `${p.answeredCount || 0}/${state.questions.length} terjawab`}
+                </div>`;
+            list.appendChild(card);
+        });
+    }
+
+    document.getElementById('toggleLiveStandingsBtn').onclick = () => {
+        document.getElementById('liveStandingsPanel').classList.toggle('hidden');
+        renderLiveStandings();
+    };
+    document.getElementById('closeLiveStandingsBtn').onclick = () => {
+        document.getElementById('liveStandingsPanel').classList.add('hidden');
+    };
+
+    function renderQuestion() {
+        const q = state.questions[state.currentIndex];
+        if (!q) return;
+        document.getElementById('questionNumberLabel').textContent = `Soal ${state.currentIndex + 1} dari ${state.questions.length}`;
+        document.getElementById('questionSubBadge').textContent = `${q.cat} • ${q.sub}`;
+        document.getElementById('newBadge2026').classList.toggle('hidden', !q.isNew);
+        document.getElementById('questionText').textContent = q.q;
+
+        const mEl = document.getElementById('questionMedia');
+        if (q.media) { mEl.innerHTML = q.media; mEl.classList.remove('hidden'); }
+        else { mEl.innerHTML = ''; mEl.classList.add('hidden'); }
+
+        const oEl = document.getElementById('optionsContainer');
+        oEl.innerHTML = '';
+        const letters = ['A','B','C','D','E'];
+        const chosen = state.answers[q.id];
+        q.o.forEach((txt, i) => {
+            const sel = chosen === i;
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = `w-full text-left p-3.5 rounded-xl border-2 transition flex items-center gap-3.5 ${
+                sel ? 'border-bkn-900 bg-blue-50 shadow-sm' : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50'
+            }`;
+            btn.innerHTML = `<span class="w-8 h-8 rounded-lg flex items-center justify-center text-xs sm:text-sm font-bold shrink-0 ${sel ? 'bg-bkn-900 text-white' : 'bg-slate-100 text-slate-700'}">${letters[i]}</span><span class="text-sm text-slate-800">${txt}</span>`;
+            btn.onclick = () => {
+                state.answers[q.id] = i;
+                updateExamProgress();
+                renderQuestion();
+                renderGrid();
+            };
+            oEl.appendChild(btn);
+        });
+
+        document.getElementById('prevBtn').disabled = state.currentIndex === 0;
+        const dbBtn = document.getElementById('doubtBtn'), dbox = document.getElementById('doubtBox');
+        if (state.doubts[q.id]) {
+            dbBtn.className = 'px-3.5 py-2.5 rounded-xl border-2 border-amber-500 bg-amber-400 text-amber-950 text-xs sm:text-sm font-bold transition flex items-center gap-1.5';
+            dbox.className = 'w-3.5 h-3.5 rounded-sm bg-amber-950 inline-block';
+        } else {
+            dbBtn.className = 'px-3.5 py-2.5 rounded-xl border border-amber-400 bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs sm:text-sm font-semibold transition flex items-center gap-1.5';
+            dbox.className = 'w-3.5 h-3.5 rounded-sm border-2 border-amber-600 inline-block';
+        }
+        document.getElementById('nextBtn').textContent = state.currentIndex === state.questions.length - 1 ? 'Soal Terakhir' : 'Berikutnya →';
+    }
+
+    function renderGrid() {
+        const g = document.getElementById('questionGrid');
+        g.innerHTML = '';
+        let ans = 0, dbt = 0;
+        state.questions.forEach((q, idx) => {
+            const isAns = state.answers[q.id] !== undefined;
+            const isDbt = !!state.doubts[q.id];
+            if (isAns) ans++;
+            if (isDbt) dbt++;
+            if (state.navFilter !== 'ALL' && q.cat !== state.navFilter) return;
+
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.textContent = idx + 1;
+            let cls = 'h-9 rounded-lg text-xs font-bold transition flex items-center justify-center ';
+            if (isDbt) cls += 'bg-amber-400 text-amber-950 ';
+            else if (isAns) cls += 'bg-emerald-600 text-white ';
+            else cls += 'bg-white text-slate-700 border border-slate-300 hover:bg-slate-100 ';
+            if (idx === state.currentIndex) cls += 'ring-2 ring-offset-1 ring-bkn-700 scale-105 shadow ';
+            btn.className = cls;
+            btn.onclick = () => { state.currentIndex = idx; renderQuestion(); renderGrid(); };
+            g.appendChild(btn);
+        });
+        document.getElementById('statAnswered').textContent = ans;
+        document.getElementById('statDoubt').textContent = dbt;
+        document.getElementById('statUnanswered').textContent = state.questions.length - ans;
+    }
+
+    document.querySelectorAll('#navFilterTabs button').forEach(btn => {
+        btn.addEventListener('click', () => {
+            state.navFilter = btn.getAttribute('data-filter');
+            document.querySelectorAll('#navFilterTabs button').forEach(b => {
+                b.className = b === btn ? 'py-1.5 rounded-lg bg-white text-bkn-900 shadow-sm transition' : 'py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition';
+            });
+            renderGrid();
+        });
+    });
+
+    document.getElementById('prevBtn').onclick = () => { if (state.currentIndex > 0) { state.currentIndex--; renderQuestion(); renderGrid(); } };
+    document.getElementById('nextBtn').onclick = () => { if (state.currentIndex < state.questions.length - 1) { state.currentIndex++; renderQuestion(); renderGrid(); } };
+    document.getElementById('doubtBtn').onclick = () => { const q = state.questions[state.currentIndex]; state.doubts[q.id] = !state.doubts[q.id]; renderQuestion(); renderGrid(); };
+
+    document.addEventListener('keydown', e => {
+        if (document.getElementById('examView').classList.contains('hidden')) return;
+        const k = e.key.toLowerCase();
+        if (k === 'arrowright') document.getElementById('nextBtn').click();
+        else if (k === 'arrowleft') document.getElementById('prevBtn').click();
+        else if (k === 'r') document.getElementById('doubtBtn').click();
+        else if (['a','b','c','d','e'].includes(k)) {
+            const q = state.questions[state.currentIndex];
+            if (q) {
+                state.answers[q.id] = ['a','b','c','d','e'].indexOf(k);
+                updateExamProgress();
+                renderQuestion();
+                renderGrid();
+            }
+        }
+    });
+
+    document.getElementById('finishExamBtnHeader').onclick = () => {
+        const un = state.questions.filter(q => state.answers[q.id] === undefined).length;
+        const dbCnt = state.questions.filter(q => !!state.doubts[q.id]).length;
+        showModal(
+            'Selesaikan Ujian?',
+            `Dijawab: ${state.questions.length - un}\nRagu-ragu: ${dbCnt}\nBelum dijawab: ${un}\n\nYakin ingin mengakhiri ujian dan mengirim skor ke klasemen room?`,
+            'Ya, Kirim Skor',
+            finishExam
+        );
+    };
+
+    // =========================================================================
+    // 8. SINKRONISASI SKOR, LEADERBOARD REAL-TIME & PEMBAHASAN
+    // =========================================================================
+    async function finishExam() {
+        if (state.timerInterval) { clearInterval(state.timerInterval); state.timerInterval = null; }
+        state.examFinishedLocally = true;
+        const rule = PG_RULES[state.roomData.lengthMode];
+
+        const scores = { TWK: 0, TIU: 0, TKP: 0 };
+        state.questions.forEach(q => {
+            const u = state.answers[q.id];
+            if (u === undefined) return;
+            if (q.cat === 'TKP') scores.TKP += q.scores[u] || 0;
+            else if (u === q.a) scores[q.cat] += 5;
+        });
+        const total = scores.TWK + scores.TIU + scores.TKP;
+        const passed = scores.TWK >= rule.TWK && scores.TIU >= rule.TIU && scores.TKP >= rule.TKP;
+        const timeUsedSec = Math.max(1, rule.timeSec - state.timeRemaining);
+
+        if (db && currentUser && state.roomCode) {
+            await updateDoc(playerDocRef(state.roomCode, currentUser.uid), {
+                status: 'finished',
+                answeredCount: Object.keys(state.answers).length,
+                twk: scores.TWK, tiu: scores.TIU, tkp: scores.TKP,
+                total, passed, timeUsedSec
+            }).catch(console.error);
+        }
+
+        document.getElementById('resultHeaderSub').textContent = `Room ${state.roomCode} • Paket ${state.roomData.pkgId} • ${rule.label}`;
+        document.getElementById('pgInfoBadge').textContent = `Passing Grade — TWK: ${rule.TWK} | TIU: ${rule.TIU} | TKP: ${rule.TKP}`;
+        document.getElementById('reviewSection').classList.add('hidden');
+        document.getElementById('toggleReviewBtn').textContent = 'Lihat Pembahasan Lengkap';
+
+        renderLeaderboard();
+        showView('resultView');
+    }
+
+    function renderLeaderboard() {
+        if (!state.roomData) return;
+        const rule = PG_RULES[state.roomData.lengthMode];
+        const ranked = [...state.players].sort((a, b) => {
+            if (a.status === 'finished' && b.status !== 'finished') return -1;
+            if (b.status === 'finished' && a.status !== 'finished') return 1;
+            if ((b.total || 0) !== (a.total || 0)) return (b.total || 0) - (a.total || 0);
+            return (a.timeUsedSec || 99999) - (b.timeUsedSec || 99999);
+        });
+
+        const podium = document.getElementById('podiumContainer');
+        podium.innerHTML = '';
+        const finishedTop = ranked.filter(p => p.status === 'finished').slice(0, 3);
+        const order = finishedTop.length === 3 ? [finishedTop[1], finishedTop[0], finishedTop[2]] : finishedTop;
+        const rankNumMap = finishedTop.length === 3 ? [2, 1, 3] : [1, 2, 3];
+
+        order.forEach((p, idx) => {
+            const r = rankNumMap[idx];
+            const isFirst = r === 1;
+            const card = document.createElement('div');
+            card.className = `rounded-2xl border-2 p-5 text-center shadow-sm ${
+                isFirst ? 'bg-gradient-to-b from-amber-50 to-white border-bkn-gold shadow-lg sm:py-7'
+                : r === 2 ? 'bg-gradient-to-b from-slate-100 to-white border-slate-300'
+                : 'bg-gradient-to-b from-orange-50 to-white border-orange-300'
+            }`;
+            card.innerHTML = `
+                <div class="w-11 h-11 mx-auto rounded-full flex items-center justify-center font-extrabold text-base mb-2 ${
+                    isFirst ? 'bg-bkn-gold text-slate-950' : r === 2 ? 'bg-slate-300 text-slate-800' : 'bg-orange-300 text-orange-950'
+                }">#${r}</div>
+                <div class="text-sm font-extrabold text-slate-900 truncate">${p.name}</div>
+                <div class="text-3xl font-extrabold text-bkn-900 mt-1">${p.total}</div>
+                <div class="text-[11px] text-slate-500 mt-1">TWK ${p.twk} • TIU ${p.tiu} • TKP ${p.tkp}</div>
+                <div class="mt-2.5 inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold ${p.passed ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'}">
+                    ${p.passed ? '✓ LULUS PG' : '✕ TIDAK LULUS'}
+                </div>`;
+            podium.appendChild(card);
+        });
+
+        const tbody = document.getElementById('leaderboardTableBody');
+        tbody.innerHTML = '';
+        ranked.forEach((p, idx) => {
+            const done = p.status === 'finished';
+            const tr = document.createElement('tr');
+            tr.className = idx === 0 && done ? 'bg-amber-50/40' : 'hover:bg-slate-50';
+            tr.innerHTML = `
+                <td class="px-4 py-3 font-extrabold text-bkn-900">#${idx + 1}</td>
+                <td class="px-4 py-3 font-bold text-slate-900">${p.name} ${currentUser && p.uid === currentUser.uid ? '<span class="text-xs text-bkn-700">(Anda)</span>' : ''}</td>
+                <td class="px-4 py-3 text-center">
+                    <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${done ? 'bg-emerald-100 text-emerald-800' : 'bg-blue-100 text-blue-800'}">
+                        ${done ? 'Selesai' : `Mengerjakan (${p.answeredCount || 0}/${state.questions.length})`}
+                    </span>
+                </td>
+                <td class="px-4 py-3 text-center font-semibold ${done ? (p.twk >= rule.TWK ? 'text-emerald-700' : 'text-red-600') : 'text-slate-400'}">${done ? p.twk : '-'}</td>
+                <td class="px-4 py-3 text-center font-semibold ${done ? (p.tiu >= rule.TIU ? 'text-emerald-700' : 'text-red-600') : 'text-slate-400'}">${done ? p.tiu : '-'}</td>
+                <td class="px-4 py-3 text-center font-semibold ${done ? (p.tkp >= rule.TKP ? 'text-emerald-700' : 'text-red-600') : 'text-slate-400'}">${done ? p.tkp : '-'}</td>
+                <td class="px-4 py-3 text-center font-extrabold text-bkn-900 text-base">${done ? p.total : '-'}</td>
+                <td class="px-4 py-3 text-center font-mono text-xs text-slate-600">${done ? formatTime(p.timeUsedSec) : '-'}</td>
+                <td class="px-4 py-3 text-center">
+                    ${done ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${p.passed ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'}">${p.passed ? 'Lulus' : 'Tidak Lulus'}</span>` : '-'}
+                </td>`;
+            tbody.appendChild(tr);
+        });
+    }
+
+    document.getElementById('toggleReviewBtn').onclick = () => {
+        const sec = document.getElementById('reviewSection');
+        const isHidden = sec.classList.contains('hidden');
+        sec.classList.toggle('hidden', !isHidden);
+        document.getElementById('toggleReviewBtn').textContent = isHidden ? 'Sembunyikan Pembahasan' : 'Lihat Pembahasan Lengkap';
+        if (isHidden) renderReviewList();
+    };
+
+    function renderReviewList() {
+        const c = document.getElementById('reviewContainer');
+        c.innerHTML = '';
+        const letters = ['A','B','C','D','E'];
+        state.questions.forEach((q, idx) => {
+            const u = state.answers[q.id];
+            const isTKP = q.cat === 'TKP';
+            const isCorrect = isTKP ? (u !== undefined && q.scores[u] === 5) : (u !== undefined && u === q.a);
+
+            if (state.reviewFilter === 'CORRECT' && !isCorrect) return;
+            if (state.reviewFilter === 'WRONG' && isCorrect) return;
+            if (['TWK','TIU','TKP'].includes(state.reviewFilter) && q.cat !== state.reviewFilter) return;
+
+            const statusBadge = u === undefined
+                ? '<span class="px-2 py-0.5 rounded text-[11px] font-bold bg-slate-100 text-slate-600">Kosong</span>'
+                : isCorrect
+                    ? '<span class="px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-100 text-emerald-800">Benar</span>'
+                    : '<span class="px-2 py-0.5 rounded text-[11px] font-bold bg-red-100 text-red-800">Salah</span>';
+
+            const keyHtml = isTKP
+                ? `<div class="mt-3 flex flex-wrap gap-1.5 text-xs">${q.scores.map((s,i)=>`<span class="px-2 py-0.5 rounded border ${s===5?'bg-emerald-100 border-emerald-400 font-bold text-emerald-900':u===i?'bg-blue-100 border-blue-400 font-bold':'bg-slate-50 border-slate-200'}">${letters[i]}: ${s} poin${u===i?' (Anda)':''}</span>`).join('')}</div>`
+                : `<div class="mt-3 text-xs sm:text-sm text-slate-700 space-y-1">
+                    <div>Jawaban Anda: <strong class="${u===undefined?'text-slate-500':isCorrect?'text-emerald-700':'text-red-600'}">${u===undefined?'Tidak dijawab':`${letters[u]}. ${q.o[u]}`}</strong></div>
+                    <div>Kunci Benar: <strong class="text-emerald-700">${letters[q.a]}. ${q.o[q.a]}</strong></div>
+                   </div>`;
+
+            const card = document.createElement('div');
+            card.className = 'bg-white rounded-2xl shadow-sm border border-slate-200 p-5';
+            card.innerHTML = `
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
+                    <div class="flex items-center gap-2">
+                        <span class="px-2.5 py-0.5 rounded-md bg-bkn-900 text-white text-xs font-bold">No. ${idx + 1}</span>
+                        <span class="text-xs font-bold text-bkn-900">${q.cat} • ${q.sub}</span>
+                    </div>
+                    ${statusBadge}
+                </div>
+                <div class="mt-3 text-sm text-slate-800 leading-relaxed whitespace-pre-line">${q.q}</div>
+                ${q.media ? `<div class="my-3 flex justify-center">${q.media}</div>` : ''}
+                ${keyHtml}
+                <div class="mt-3 p-3.5 rounded-xl bg-blue-50/70 border border-blue-100 text-xs sm:text-sm text-slate-800">
+                    <strong class="text-bkn-900">Pembahasan:</strong> ${q.exp}
+                </div>`;
+            c.appendChild(card);
+        });
+    }
+
+    document.querySelectorAll('#reviewFilterButtons button').forEach(btn => {
+        btn.addEventListener('click', () => {
+            state.reviewFilter = btn.getAttribute('data-rfilter');
+            document.querySelectorAll('#reviewFilterButtons button').forEach(b => {
+                b.className = b === btn ? 'px-3 py-1.5 rounded-lg bg-bkn-900 text-white' : 'px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-50';
+            });
+            renderReviewList();
+        });
+    });
+
+    const backToHome = () => { cleanupListeners(); showView('homeView'); };
+    document.getElementById('playAgainBtn').onclick = backToHome;
+    document.getElementById('playAgainHeaderBtn').onclick = backToHome;
+
+    renderPackageGrid();
+    updateSummary();
+    </script>
+</body>
+</html>

@@ -23,16 +23,17 @@
     .container { max-width: 1180px; margin: 0 auto; padding: 16px; }
     header.topbar {
       background: #0f172a; color: #fff; padding: 12px 20px;
-      display: flex; justify-content: space-between; align-items: center; gap: 12px;
+      display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
       position: sticky; top: 0; z-index: 20; box-shadow: 0 2px 8px rgba(0,0,0,.15);
     }
     .brand { font-weight: 700; font-size: 16px; }
     .status-pill {
       font-size: 12px; padding: 4px 10px; border-radius: 999px; font-weight: 600;
-      background: #334155; color: #e2e8f0;
+      background: #334155; color: #e2e8f0; white-space: nowrap;
     }
     .status-pill.online { background: #166534; color: #bbf7d0; }
     .status-pill.offline { background: #991b1b; color: #fecaca; }
+    .status-pill.presence { background: #1e3a8a; color: #bfdbfe; }
     .card {
       background: var(--card); border: 1px solid var(--border); border-radius: 12px;
       padding: 20px; box-shadow: 0 1px 4px rgba(15,23,42,.05);
@@ -86,7 +87,7 @@
     /* CAT 2 Kolom */
     .exam-layout { display: grid; grid-template-columns: 1fr 310px; gap: 16px; align-items: start; }
     .timer-box {
-      font-size: 20px; font-weight: 800; padding: 6px 14px; border-radius: 8px;
+      font-size: 18px; font-weight: 800; padding: 5px 12px; border-radius: 8px;
       background: #1e293b; color: #38bdf8; font-variant-numeric: tabular-nums;
     }
     .timer-box.danger { background: #991b1b; color: #fff; animation: pulse 1s infinite; }
@@ -130,6 +131,16 @@
     .review-item.correct { border-left: 5px solid var(--success); }
     .review-item.wrong { border-left: 5px solid var(--danger); }
     .svg-wrap { margin: 12px 0; text-align: center; }
+
+    /* Modal Konfirmasi */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15,23,42,.55);
+      display: flex; align-items: center; justify-content: center; z-index: 50; padding: 16px;
+    }
+    .modal-card {
+      background: #fff; border-radius: 12px; max-width: 420px; width: 100%;
+      padding: 20px; box-shadow: 0 12px 32px rgba(0,0,0,.25);
+    }
     @media (max-width: 860px) {
       .grid-2, .exam-layout { grid-template-columns: 1fr; }
     }
@@ -138,8 +149,9 @@
 <body>
   <header class="topbar">
     <div class="brand">Simulasi CAT SKD CPNS 2026/2027</div>
-    <div style="display:flex;align-items:center;gap:10px;">
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
       <div id="headerTimer" class="timer-box hidden">00:00</div>
+      <div id="onlineCount" class="status-pill presence">0 Online</div>
       <div id="connStatus" class="status-pill">Menghubungkan Firebase...</div>
     </div>
   </header>
@@ -251,7 +263,7 @@
             <button class="btn btn-outline" onclick="prevQuestion()">&larr; Sebelumnya</button>
             <button class="btn btn-warning" onclick="toggleRagu()">Ragu-Ragu</button>
             <button class="btn btn-primary" onclick="nextQuestion()">Selanjutnya &rarr;</button>
-            <button class="btn btn-danger" style="margin-left:auto;" onclick="confirmFinish()">Selesai Ujian</button>
+            <button class="btn btn-danger" style="margin-left:auto;" onclick="openFinishModal()">Selesai Ujian</button>
           </div>
         </div>
 
@@ -315,13 +327,27 @@
     </section>
   </main>
 
+  <!-- Modal Konfirmasi Selesai -->
+  <div id="finishModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <h3>Akhiri Ujian?</h3>
+      <p style="color:var(--muted);font-size:14px;">
+        Skor akhir Anda akan dikunci dan dikirim ke Papan Peringkat Room. Pastikan semua soal sudah diperiksa.
+      </p>
+      <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:16px;">
+        <button class="btn btn-outline" onclick="closeFinishModal()">Batal</button>
+        <button class="btn btn-danger" onclick="finishExam()">Ya, Selesai</button>
+      </div>
+    </div>
+  </div>
+
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
     import {
-      getFirestore, doc, setDoc, getDoc, updateDoc, onSnapshot
+      getFirestore, doc, setDoc, getDoc, updateDoc, deleteDoc,
+      collection, onSnapshot, serverTimestamp, runTransaction
     } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
 
-    // Konfigurasi Firebase project simulasi-cpns-2026
     const firebaseConfig = {
       apiKey: "AIzaSyDc37WE2oFV6w4mF2AtLOJ49bjZgvMKnlo",
       authDomain: "simulasi-cpns-2026.firebaseapp.com",
@@ -333,7 +359,11 @@
     };
 
     const connStatus = document.getElementById("connStatus");
+    const onlineEl = document.getElementById("onlineCount");
+
     let db = null;
+    let clockOffsetMs = 0;
+
     try {
       const app = initializeApp(firebaseConfig);
       db = getFirestore(app);
@@ -354,23 +384,108 @@
       pkgSelect.appendChild(opt);
     }
 
-    // State global
+    // Identitas pemain per tab (mendukung pemulihan saat refresh)
+    let playerId = sessionStorage.getItem("cpns_player_id");
+    if (!playerId) {
+      playerId = "p_" + Math.random().toString(36).slice(2, 10);
+      sessionStorage.setItem("cpns_player_id", playerId);
+    }
+
     const state = {
       roomCode: null,
-      playerId: "p_" + Math.random().toString(36).slice(2, 9),
+      playerId,
       playerName: "",
       isHost: false,
       unsubscribe: null,
       roomData: null,
       questions: [],
-      answers: {},     // { qIndex: optionIndex }
-      ragu: {},        // { qIndex: true/false }
+      answers: {},
+      ragu: {},
       currentIdx: 0,
       timerInterval: null,
       submitted: false
     };
 
-    // PRNG Deterministik (Mulberry32) berdasarkan nomor paket
+    function saveSessionBackup() {
+      if (!state.roomCode) return;
+      sessionStorage.setItem("cpns_session_backup", JSON.stringify({
+        roomCode: state.roomCode,
+        playerName: state.playerName,
+        isHost: state.isHost,
+        answers: state.answers,
+        ragu: state.ragu,
+        currentIdx: state.currentIdx,
+        submitted: state.submitted
+      }));
+    }
+
+    function clearSessionBackup() {
+      sessionStorage.removeItem("cpns_session_backup");
+    }
+
+    // --- PENGHITUNG PENGUNJUNG ONLINE (PRESENCE) ---
+    let sessionId = sessionStorage.getItem("cpns_presence_id");
+    if (!sessionId) {
+      sessionId = "sess_" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+      sessionStorage.setItem("cpns_presence_id", sessionId);
+    }
+
+    function initOnlinePresence() {
+      if (!db) return;
+      const presenceRef = doc(db, "online_users", sessionId);
+
+      const sendHeartbeat = async () => {
+        if (document.visibilityState === "hidden") return;
+        const clientNow = Date.now();
+        try {
+          await setDoc(presenceRef, { lastSeen: clientNow, serverTs: serverTimestamp() }, { merge: true });
+          const snap = await getDoc(presenceRef);
+          const srv = snap.data()?.serverTs;
+          if (srv && typeof srv.toMillis === "function") {
+            clockOffsetMs = srv.toMillis() - Date.now();
+          }
+        } catch (err) {
+          console.warn("Heartbeat presence error:", err);
+        }
+      };
+
+      sendHeartbeat();
+      const hbTimer = setInterval(sendHeartbeat, 25000);
+
+      const unsubPresence = onSnapshot(
+        collection(db, "online_users"),
+        (snap) => {
+          const syncedNow = Date.now() + clockOffsetMs;
+          const cutoff = syncedNow - 65000;
+          let active = 0;
+          snap.forEach((d) => {
+            const data = d.data();
+            const ts = typeof data.serverTs?.toMillis === "function"
+              ? data.serverTs.toMillis()
+              : data.lastSeen;
+            if (typeof ts === "number" && ts >= cutoff) active++;
+          });
+          if (onlineEl) onlineEl.textContent = `${active} Online`;
+        },
+        () => {
+          if (onlineEl) onlineEl.textContent = "- Online";
+        }
+      );
+
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible") sendHeartbeat();
+      });
+
+      window.addEventListener("pagehide", () => {
+        clearInterval(hbTimer);
+        unsubPresence();
+        deleteDoc(presenceRef).catch(() => {});
+      });
+    }
+
+    if (db) initOnlinePresence();
+
+    // --- GENERATOR SOAL DETERMINISTIK ---
     function createRng(seed) {
       let a = seed * 2654435761;
       return function() {
@@ -414,7 +529,7 @@
 
     function generateQuestions(pkgNum, mode) {
       const rng = createRng(Number(pkgNum) * 997 + Number(mode));
-      const counts = mode == 110
+      const counts = Number(mode) === 110
         ? { TWK: 30, TIU: 35, TKP: 45 }
         : { TWK: 10, TIU: 10, TKP: 10 };
 
@@ -532,6 +647,10 @@
       state.playerName = name;
       state.isHost = true;
       state.roomCode = code;
+      state.answers = {};
+      state.ragu = {};
+      state.currentIdx = 0;
+      state.submitted = false;
 
       try {
         await setDoc(doc(db, "cpns_rooms", code), {
@@ -549,6 +668,7 @@
             }
           }
         });
+        saveSessionBackup();
         listenRoom(code);
       } catch (e) {
         msg.textContent = "Gagal membuat room: " + e.message;
@@ -566,22 +686,31 @@
       }
       try {
         const ref = doc(db, "cpns_rooms", code);
-        const snap = await getDoc(ref);
-        if (!snap.exists()) { msg.textContent = "Room tidak ditemukan."; return; }
-        const data = snap.data();
-        const curCount = Object.keys(data.players || {}).length;
-        if (curCount >= data.maxPlayers && !data.players[state.playerId]) {
-          msg.textContent = "Room sudah penuh.";
-          return;
-        }
-        state.playerName = name;
-        state.isHost = data.hostId === state.playerId;
-        state.roomCode = code;
-        await updateDoc(ref, {
-          [`players.${state.playerId}`]: {
-            name, isHost: state.isHost, answered: 0, twk: 0, tiu: 0, tkp: 0, total: 0, finished: false
+        let joinedData = null;
+
+        await runTransaction(db, async (tx) => {
+          const snap = await tx.get(ref);
+          if (!snap.exists()) throw new Error("Room tidak ditemukan.");
+          const data = snap.data();
+          const players = data.players || {};
+          const alreadyIn = Boolean(players[state.playerId]);
+          if (!alreadyIn && Object.keys(players).length >= data.maxPlayers) {
+            throw new Error("Room sudah penuh.");
           }
+          tx.update(ref, {
+            [`players.${state.playerId}`]: players[state.playerId] || {
+              name,
+              isHost: data.hostId === state.playerId,
+              answered: 0, twk: 0, tiu: 0, tkp: 0, total: 0, finished: false
+            }
+          });
+          joinedData = data;
         });
+
+        state.playerName = name;
+        state.isHost = joinedData.hostId === state.playerId;
+        state.roomCode = code;
+        saveSessionBackup();
         listenRoom(code);
       } catch (e) {
         msg.textContent = "Gagal bergabung: " + e.message;
@@ -601,10 +730,6 @@
         } else if (data.status === "started") {
           if (!state.questions.length) {
             state.questions = generateQuestions(data.pkg, data.mode);
-            state.answers = {};
-            state.ragu = {};
-            state.currentIdx = 0;
-            state.submitted = false;
             startTimer(data.startTime, data.durationSec);
             renderQuestion();
             renderNavGrid();
@@ -646,17 +771,22 @@
 
     window.startMatch = async () => {
       if (!state.isHost || !state.roomCode) return;
+      const syncedNow = Date.now() + clockOffsetMs;
       await updateDoc(doc(db, "cpns_rooms", state.roomCode), {
         status: "started",
-        startTime: Date.now()
+        startTime: syncedNow
       });
     };
 
     window.leaveRoom = () => {
       if (state.unsubscribe) state.unsubscribe();
       if (state.timerInterval) clearInterval(state.timerInterval);
+      clearSessionBackup();
       state.roomCode = null;
       state.questions = [];
+      state.answers = {};
+      state.ragu = {};
+      state.currentIdx = 0;
       state.submitted = false;
       document.getElementById("headerTimer").classList.add("hidden");
       showView("viewHome");
@@ -667,7 +797,8 @@
       el.classList.remove("hidden");
       if (state.timerInterval) clearInterval(state.timerInterval);
       state.timerInterval = setInterval(() => {
-        const elapsed = Math.floor((Date.now() - startTime) / 1000);
+        const syncedNow = Date.now() + clockOffsetMs;
+        const elapsed = Math.floor((syncedNow - startTime) / 1000);
         const rem = Math.max(0, durationSec - elapsed);
         const m = String(Math.floor(rem / 60)).padStart(2, "0");
         const s = String(rem % 60).padStart(2, "0");
@@ -727,6 +858,7 @@
 
     function selectAnswer(i) {
       state.answers[state.currentIdx] = i;
+      saveSessionBackup();
       renderQuestion();
       renderNavGrid();
       syncProgress(false);
@@ -734,13 +866,14 @@
 
     window.toggleRagu = () => {
       state.ragu[state.currentIdx] = !state.ragu[state.currentIdx];
+      saveSessionBackup();
       renderNavGrid();
     };
     window.prevQuestion = () => {
-      if (state.currentIdx > 0) { state.currentIdx--; renderQuestion(); renderNavGrid(); }
+      if (state.currentIdx > 0) { state.currentIdx--; saveSessionBackup(); renderQuestion(); renderNavGrid(); }
     };
     window.nextQuestion = () => {
-      if (state.currentIdx < state.questions.length - 1) { state.currentIdx++; renderQuestion(); renderNavGrid(); }
+      if (state.currentIdx < state.questions.length - 1) { state.currentIdx++; saveSessionBackup(); renderQuestion(); renderNavGrid(); }
     };
 
     function renderNavGrid() {
@@ -756,7 +889,7 @@
         else if (state.answers[idx] !== undefined) cls += " answered";
         btn.className = cls;
         btn.textContent = idx + 1;
-        btn.onclick = () => { state.currentIdx = idx; renderQuestion(); renderNavGrid(); };
+        btn.onclick = () => { state.currentIdx = idx; saveSessionBackup(); renderQuestion(); renderNavGrid(); };
         grid.appendChild(btn);
       });
     }
@@ -772,18 +905,19 @@
       `).join("");
     }
 
-    window.confirmFinish = () => {
-      if (confirm("Yakin ingin mengakhiri ujian dan melihat Papan Peringkat?")) finishExam();
-    };
+    window.openFinishModal = () => document.getElementById("finishModal").classList.remove("hidden");
+    window.closeFinishModal = () => document.getElementById("finishModal").classList.add("hidden");
 
-    async function finishExam() {
+    window.finishExam = async () => {
+      closeFinishModal();
       if (state.submitted) return;
       state.submitted = true;
+      saveSessionBackup();
       if (state.timerInterval) clearInterval(state.timerInterval);
       await syncProgress(true);
       if (state.roomData) renderResult(state.roomData);
       showView("viewResult");
-    }
+    };
 
     function renderResult(data) {
       const pg = data.mode === 110 ? { twk: 65, tiu: 80, tkp: 166 } : { twk: 20, tiu: 25, tkp: 35 };
@@ -837,6 +971,26 @@
         box.appendChild(div);
       });
     };
+
+    // Pemulihan otomatis saat refresh di tengah sesi
+    if (db) {
+      const backupRaw = sessionStorage.getItem("cpns_session_backup");
+      if (backupRaw) {
+        try {
+          const b = JSON.parse(backupRaw);
+          if (b.roomCode) {
+            state.roomCode = b.roomCode;
+            state.playerName = b.playerName || "";
+            state.isHost = Boolean(b.isHost);
+            state.answers = b.answers || {};
+            state.ragu = b.ragu || {};
+            state.currentIdx = Number(b.currentIdx) || 0;
+            state.submitted = Boolean(b.submitted);
+            listenRoom(b.roomCode);
+          }
+        } catch (e) { console.warn("Restore error:", e); }
+      }
+    }
   </script>
 </body>
 </html>

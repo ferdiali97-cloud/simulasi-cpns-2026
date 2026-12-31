@@ -4,273 +4,404 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Simulasi CAT SKD CPNS 2026/2027 — Lomba Real-Time</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --primary: #1d4ed8;
-      --primary-dark: #1e40af;
-      --bg: #f1f5f9;
-      --card: #ffffff;
-      --text: #0f172a;
-      --muted: #64748b;
-      --border: #cbd5e1;
-      --success: #16a34a;
-      --warning: #eab308;
-      --danger: #dc2626;
-      --ragu: #f59e0b;
+      --bg: #f4f6fb;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --ink: #0b1220;
+      --muted: #5b667a;
+      --line: rgba(15, 23, 42, 0.09);
+      --line-strong: rgba(15, 23, 42, 0.16);
+      --brand: #2563eb;
+      --brand-2: #1d4ed8;
+      --brand-soft: rgba(37, 99, 235, 0.1);
+      --ok: #16a34a;
+      --ok-soft: rgba(22, 163, 74, 0.12);
+      --warn: #d97706;
+      --warn-soft: rgba(217, 119, 6, 0.14);
+      --bad: #dc2626;
+      --bad-soft: rgba(220, 38, 38, 0.12);
+      --radius-xl: 20px;
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04), 0 6px 20px rgba(15, 23, 42, 0.04);
+      --shadow-md: 0 14px 36px rgba(15, 23, 42, 0.12);
     }
-    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); }
-    .container { max-width: 1180px; margin: 0 auto; padding: 16px; }
+
+    * { box-sizing: border-box; font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif; }
+    html, body { margin: 0; background: var(--bg); color: var(--ink); -webkit-font-smoothing: antialiased; }
+    body {
+      background-image:
+        radial-gradient(900px 420px at 12% -8%, rgba(37, 99, 235, 0.11), transparent 60%),
+        radial-gradient(760px 380px at 92% 0%, rgba(14, 165, 233, 0.09), transparent 55%);
+      min-height: 100dvh;
+    }
+
+    /* Topbar */
     header.topbar {
-      background: #0f172a; color: #fff; padding: 12px 20px;
-      display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
-      position: sticky; top: 0; z-index: 20; box-shadow: 0 2px 8px rgba(0,0,0,.15);
+      position: sticky; top: 0; z-index: 30;
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      background: rgba(11, 18, 32, 0.88);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      color: #fff;
     }
-    .brand { font-weight: 700; font-size: 16px; }
-    .status-pill {
-      font-size: 12px; padding: 4px 10px; border-radius: 999px; font-weight: 600;
-      background: #334155; color: #e2e8f0; white-space: nowrap;
+    .topbar-inner {
+      max-width: 1220px; margin: 0 auto; padding: 12px 20px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
     }
-    .status-pill.online { background: #166534; color: #bbf7d0; }
-    .status-pill.offline { background: #991b1b; color: #fecaca; }
-    .status-pill.presence { background: #1e3a8a; color: #bfdbfe; }
-    .card {
-      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
-      padding: 20px; box-shadow: 0 1px 4px rgba(15,23,42,.05);
+    .brand-wrap { display: flex; align-items: center; gap: 10px; }
+    .brand-mark {
+      width: 34px; height: 34px; border-radius: 10px;
+      background: linear-gradient(135deg, #3b82f6, #06b6d4);
+      display: grid; place-items: center; font-weight: 800; font-size: 13px; color: #fff;
+      box-shadow: 0 6px 18px rgba(37, 99, 235, 0.35);
     }
+    .brand-title { font-weight: 800; font-size: 15px; letter-spacing: -0.01em; line-height: 1.15; }
+    .brand-sub { font-size: 11px; color: #94a3b8; }
+    .topbar-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 12px; font-weight: 600; padding: 5px 11px; border-radius: 999px;
+      background: rgba(255, 255, 255, 0.09); color: #e2e8f0; border: 1px solid rgba(255, 255, 255, 0.08);
+      white-space: nowrap;
+    }
+    .dot { width: 7px; height: 7px; border-radius: 999px; background: #94a3b8; }
+    .pill.online .dot { background: #4ade80; box-shadow: 0 0 0 3px rgba(74, 222, 128, 0.22); }
+    .pill.offline .dot { background: #f87171; }
+    .pill.presence { background: rgba(59, 130, 246, 0.2); color: #bfdbfe; border-color: rgba(96, 165, 250, 0.3); }
+    .pill.presence .dot { background: #60a5fa; }
+
+    .timer-pill {
+      font-variant-numeric: tabular-nums; font-weight: 800; font-size: 13px;
+      padding: 6px 13px; border-radius: 999px;
+      background: rgba(14, 165, 233, 0.16); color: #7dd3fc; border: 1px solid rgba(125, 211, 252, 0.28);
+    }
+    .timer-pill.danger {
+      background: rgba(239, 68, 68, 0.22); color: #fecaca; border-color: rgba(248, 113, 113, 0.55);
+      animation: pulse 1s infinite;
+    }
+    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .62; } }
+
+    .container { max-width: 1220px; margin: 0 auto; padding: 22px 20px 56px; }
     .hidden { display: none !important; }
-    h1, h2, h3 { margin-top: 0; }
-    .tabs { display: flex; gap: 8px; margin-bottom: 16px; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
-    .tab-btn {
-      padding: 8px 16px; border: 1px solid var(--border); background: #f8fafc;
-      border-radius: 8px; cursor: pointer; font-weight: 600; color: var(--text);
+
+    /* Hero & Cards */
+    .hero {
+      display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+      margin-bottom: 18px;
     }
-    .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .hero h1 { margin: 0; font-size: clamp(22px, 3vw, 30px); font-weight: 800; letter-spacing: -0.025em; }
+    .hero p { margin: 6px 0 0; color: var(--muted); font-size: 14px; max-width: 62ch; }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-xl);
+      padding: 22px; box-shadow: var(--shadow-sm);
+    }
+    .card + .card { margin-top: 16px; }
+
+    /* Segmented control */
+    .segmented {
+      display: inline-grid; grid-template-columns: 1fr 1fr; padding: 4px;
+      background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px;
+      margin-bottom: 18px; width: 100%; max-width: 420px;
+    }
+    .seg-btn {
+      border: 0; background: transparent; padding: 9px 14px; border-radius: 9px;
+      font-weight: 700; font-size: 13px; color: var(--muted); cursor: pointer; transition: .15s;
+    }
+    .seg-btn.active { background: var(--surface); color: var(--ink); box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08); }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
     .form-group { margin-bottom: 14px; }
-    label { display: block; font-weight: 600; font-size: 14px; margin-bottom: 6px; }
+    label { display: block; font-size: 12.5px; font-weight: 700; color: #334155; margin-bottom: 6px; }
     input, select {
-      width: 100%; padding: 10px 12px; border: 1px solid var(--border);
-      border-radius: 8px; font-size: 14px; background: #fff;
+      width: 100%; padding: 11px 13px; border-radius: var(--radius-md);
+      border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink);
+      font-size: 14px; transition: border-color .15s, box-shadow .15s;
     }
+    input:focus, select:focus {
+      outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-soft);
+    }
+
     .btn {
-      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-      padding: 10px 18px; border: none; border-radius: 8px; cursor: pointer;
-      font-weight: 600; font-size: 14px; transition: .15s;
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      padding: 10px 16px; border-radius: var(--radius-md); border: 1px solid transparent;
+      font-weight: 700; font-size: 13.5px; cursor: pointer; transition: .15s;
     }
-    .btn-primary { background: var(--primary); color: #fff; }
-    .btn-primary:hover { background: var(--primary-dark); }
-    .btn-success { background: var(--success); color: #fff; }
-    .btn-warning { background: var(--ragu); color: #111827; }
-    .btn-danger { background: var(--danger); color: #fff; }
-    .btn-outline { background: #fff; border: 1px solid var(--border); color: var(--text); }
-    .btn:disabled { opacity: .55; cursor: not-allowed; }
-    .room-code-box {
-      font-size: 32px; font-weight: 800; letter-spacing: 6px; text-align: center;
-      padding: 16px; background: #eff6ff; border: 2px dashed var(--primary);
-      border-radius: 12px; color: var(--primary-dark); margin: 12px 0;
+    .btn:active { transform: translateY(1px); }
+    .btn-primary { background: var(--brand); color: #fff; }
+    .btn-primary:hover { background: var(--brand-2); }
+    .btn-success { background: var(--ok); color: #fff; }
+    .btn-success:hover { filter: brightness(0.95); }
+    .btn-warning { background: var(--warn-soft); color: #92400e; border-color: rgba(217, 119, 6, 0.25); }
+    .btn-danger { background: var(--bad); color: #fff; }
+    .btn-ghost { background: var(--surface-2); color: var(--ink); border-color: var(--line); }
+    .btn-ghost:hover { background: #eef2f7; }
+
+    /* Lobby */
+    .room-banner {
+      display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+      padding: 18px 20px; border-radius: var(--radius-lg);
+      background: linear-gradient(135deg, #eff6ff, #f0f9ff);
+      border: 1px solid rgba(37, 99, 235, 0.2); margin: 14px 0 18px;
     }
-    .player-list { list-style: none; padding: 0; margin: 12px 0; }
-    .player-list li {
-      display: flex; justify-content: space-between; align-items: center;
-      padding: 10px 14px; border: 1px solid var(--border); border-radius: 8px;
-      margin-bottom: 8px; background: #f8fafc;
+    .room-code { font-size: 32px; font-weight: 800; letter-spacing: 0.22em; color: var(--brand-2); }
+    .player-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; margin-top: 10px; }
+    .player-tile {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 14px; border-radius: var(--radius-md);
+      background: var(--surface-2); border: 1px solid var(--line);
     }
+
     .badge {
-      font-size: 11px; padding: 3px 8px; border-radius: 999px; font-weight: 700;
-      background: #e2e8f0; color: #334155;
+      display: inline-flex; align-items: center; font-size: 11px; font-weight: 700;
+      padding: 3px 9px; border-radius: 999px; background: #e2e8f0; color: #334155;
     }
-    .badge.host { background: #dbeafe; color: #1e40af; }
-    .badge.lulus { background: #dcfce7; color: #166534; }
-    .badge.gagal { background: #fee2e2; color: #991b1b; }
+    .badge.host { background: var(--brand-soft); color: var(--brand-2); }
+    .badge.twk { background: rgba(99, 102, 241, 0.14); color: #4338ca; }
+    .badge.tiu { background: rgba(14, 165, 233, 0.15); color: #0369a1; }
+    .badge.tkp { background: rgba(16, 185, 129, 0.15); color: #047857; }
+    .badge.lulus { background: var(--ok-soft); color: #15803d; }
+    .badge.gagal { background: var(--bad-soft); color: #b91c1c; }
 
-    /* CAT 2 Kolom */
-    .exam-layout { display: grid; grid-template-columns: 1fr 310px; gap: 16px; align-items: start; }
-    .timer-box {
-      font-size: 18px; font-weight: 800; padding: 5px 12px; border-radius: 8px;
-      background: #1e293b; color: #38bdf8; font-variant-numeric: tabular-nums;
+    /* Exam */
+    .progress-track {
+      height: 6px; border-radius: 999px; background: #e2e8f0; overflow: hidden; margin-bottom: 16px;
     }
-    .timer-box.danger { background: #991b1b; color: #fff; animation: pulse 1s infinite; }
-    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .6; } }
-    .question-meta {
-      display: flex; justify-content: space-between; align-items: center;
-      margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--border);
+    .progress-fill {
+      height: 100%; width: 0%; border-radius: 999px;
+      background: linear-gradient(90deg, var(--brand), #06b6d4); transition: width .25s ease;
     }
-    .question-text { font-size: 16px; line-height: 1.6; margin-bottom: 16px; }
-    .option-item {
-      display: flex; gap: 10px; align-items: flex-start;
-      padding: 12px; border: 1px solid var(--border); border-radius: 8px;
-      margin-bottom: 10px; cursor: pointer; background: #fff;
+    .exam-layout { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 16px; align-items: start; }
+    .q-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+    .q-text { font-size: 16.5px; line-height: 1.65; font-weight: 500; margin: 10px 0 16px; }
+    .svg-wrap { margin: 12px 0 16px; padding: 12px; border-radius: var(--radius-md); background: var(--surface-2); border: 1px solid var(--line); text-align: center; }
+
+    .opt-card {
+      display: flex; align-items: flex-start; gap: 12px; width: 100%; text-align: left;
+      padding: 13px 15px; border-radius: var(--radius-lg); border: 1px solid var(--line-strong);
+      background: var(--surface); color: var(--ink); cursor: pointer; margin-bottom: 10px;
+      transition: border-color .14s, background .14s, transform .1s;
     }
-    .option-item:hover { background: #f8fafc; }
-    .option-item.selected { border-color: var(--primary); background: #eff6ff; font-weight: 600; }
-    .exam-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+    .opt-card:hover { border-color: rgba(37, 99, 235, 0.45); background: #f8faff; }
+    .opt-card.selected { border-color: var(--brand); background: rgba(37, 99, 235, 0.07); box-shadow: inset 0 0 0 1px var(--brand); }
+    .opt-key {
+      flex: 0 0 28px; height: 28px; border-radius: 8px; display: grid; place-items: center;
+      font-size: 12.5px; font-weight: 800; background: var(--surface-2); color: var(--muted);
+      border: 1px solid var(--line);
+    }
+    .opt-card.selected .opt-key { background: var(--brand); color: #fff; border-color: var(--brand); }
+
+    .exam-bar {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+      margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line);
+    }
+    .shortcut-hint { font-size: 11.5px; color: var(--muted); margin-top: 10px; }
+
+    .sticky-aside { position: sticky; top: 76px; }
     .nav-grid {
-      display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px;
-      max-height: 300px; overflow-y: auto; padding-right: 4px; margin-top: 10px;
+      display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px;
+      max-height: 270px; overflow-y: auto; margin-top: 10px; padding-right: 2px;
     }
-    .nav-num {
-      padding: 8px 0; border-radius: 6px; border: 1px solid var(--border);
-      background: #fff; font-size: 13px; font-weight: 600; cursor: pointer; text-align: center;
+    .nav-btn {
+      height: 34px; border-radius: 8px; border: 1px solid var(--line);
+      background: var(--surface-2); color: var(--ink); font-size: 12.5px; font-weight: 700; cursor: pointer;
     }
-    .nav-num.current { outline: 2px solid var(--primary); }
-    .nav-num.answered { background: var(--success); color: #fff; border-color: var(--success); }
-    .nav-num.ragu { background: var(--ragu); color: #111827; border-color: var(--ragu); }
-    .live-board { margin-top: 14px; font-size: 13px; }
-    .live-row {
-      display: flex; justify-content: space-between; padding: 6px 0;
-      border-bottom: 1px dashed var(--border);
-    }
-    table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 14px; }
-    th, td { border: 1px solid var(--border); padding: 10px; text-align: left; }
-    th { background: #f1f5f9; }
-    .review-item {
-      border: 1px solid var(--border); border-radius: 10px; padding: 14px;
-      margin-bottom: 12px; background: #fff;
-    }
-    .review-item.correct { border-left: 5px solid var(--success); }
-    .review-item.wrong { border-left: 5px solid var(--danger); }
-    .svg-wrap { margin: 12px 0; text-align: center; }
+    .nav-btn.current { outline: 2px solid var(--brand); outline-offset: -1px; }
+    .nav-btn.answered { background: var(--ok); color: #fff; border-color: var(--ok); }
+    .nav-btn.ragu { background: #f59e0b; color: #0b1220; border-color: #f59e0b; }
 
-    /* Modal Konfirmasi */
+    .legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 11.5px; color: var(--muted); margin-top: 10px; }
+    .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; }
+
+    .live-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 8px 10px; border-radius: 10px; background: var(--surface-2);
+      border: 1px solid var(--line); margin-bottom: 6px; font-size: 13px;
+    }
+
+    /* Results & Review */
+    .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius-lg); margin-top: 14px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    th, td { padding: 11px 13px; border-bottom: 1px solid var(--line); text-align: left; }
+    th { background: var(--surface-2); font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+    tr:last-child td { border-bottom: 0; }
+
+    .review-card {
+      border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 16px;
+      background: var(--surface); margin-bottom: 10px;
+      border-left: 4px solid var(--ok);
+    }
+    .review-card.wrong { border-left-color: var(--bad); }
+
+    /* Modal & Toast */
     .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(15,23,42,.55);
-      display: flex; align-items: center; justify-content: center; z-index: 50; padding: 16px;
+      position: fixed; inset: 0; background: rgba(11, 18, 32, 0.56); backdrop-filter: blur(4px);
+      display: flex; align-items: center; justify-content: center; z-index: 60; padding: 16px;
     }
     .modal-card {
-      background: #fff; border-radius: 12px; max-width: 420px; width: 100%;
-      padding: 20px; box-shadow: 0 12px 32px rgba(0,0,0,.25);
+      background: var(--surface); border-radius: var(--radius-xl); max-width: 430px; width: 100%;
+      padding: 22px; box-shadow: var(--shadow-md); border: 1px solid var(--line);
     }
-    @media (max-width: 860px) {
+    .toast {
+      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+      background: #0b1220; color: #fff; padding: 10px 16px; border-radius: 999px;
+      font-size: 13px; font-weight: 600; z-index: 80; box-shadow: var(--shadow-md);
+    }
+
+    @media (max-width: 920px) {
       .grid-2, .exam-layout { grid-template-columns: 1fr; }
+      .sticky-aside { position: static; }
     }
   </style>
 </head>
 <body>
   <header class="topbar">
-    <div class="brand">Simulasi CAT SKD CPNS 2026/2027</div>
-    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-      <div id="headerTimer" class="timer-box hidden">00:00</div>
-      <div id="onlineCount" class="status-pill presence">0 Online</div>
-      <div id="connStatus" class="status-pill">Menghubungkan Firebase...</div>
+    <div class="topbar-inner">
+      <div class="brand-wrap">
+        <div class="brand-mark">CAT</div>
+        <div>
+          <div class="brand-title">Simulasi CAT SKD CPNS</div>
+          <div class="brand-sub">2026/2027 • Lomba Real-Time</div>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <div id="headerTimer" class="timer-pill hidden">00:00</div>
+        <div id="onlineCount" class="pill presence"><span class="dot"></span><span>0 Online</span></div>
+        <div id="connStatus" class="pill"><span class="dot"></span><span>Menghubungkan...</span></div>
+      </div>
     </div>
   </header>
 
   <main class="container">
-    <!-- 1. BERANDA: BUAT / GABUNG ROOM -->
-    <section id="viewHome" class="card">
-      <h2>Lomba CAT SKD CPNS Real-Time (Kode Room)</h2>
-      <p style="color:var(--muted);margin-top:-6px;">
-        1–5 peserta bergabung dengan <strong>Kode Room</strong> yang sama lalu mulai serentak sesuai aturan Host.
-      </p>
-
-      <div class="tabs">
-        <button class="tab-btn active" data-tab="host" onclick="switchTab('host')">Buat Room (Host)</button>
-        <button class="tab-btn" data-tab="join" onclick="switchTab('join')">Gabung Room (Peserta)</button>
-      </div>
-
-      <div id="tabHost">
-        <div class="grid-2">
-          <div class="form-group">
-            <label for="hostName">Nama Host</label>
-            <input id="hostName" type="text" placeholder="Contoh: Ayah / Budi" maxlength="24" />
-          </div>
-          <div class="form-group">
-            <label for="pkgSelect">Pilih Paket Variasi (1–20)</label>
-            <select id="pkgSelect"></select>
-          </div>
-          <div class="form-group">
-            <label for="modeSelect">Panjang Tes</label>
-            <select id="modeSelect">
-              <option value="110">Versi Penuh — 110 Soal / 100 Menit (30 TWK, 35 TIU, 45 TKP)</option>
-              <option value="30">Versi Pendek — 30 Soal / 27 Menit (10 TWK, 10 TIU, 10 TKP)</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label for="maxPlayers">Maksimal Peserta</label>
-            <select id="maxPlayers">
-              <option value="2">2 Peserta</option>
-              <option value="3">3 Peserta</option>
-              <option value="4">4 Peserta</option>
-              <option value="5" selected>5 Peserta</option>
-            </select>
-          </div>
-        </div>
-        <button id="btnCreateRoom" class="btn btn-primary" onclick="createRoom()">Buat Room &amp; Dapatkan Kode</button>
-      </div>
-
-      <div id="tabJoin" class="hidden">
-        <div class="grid-2">
-          <div class="form-group">
-            <label for="joinName">Nama Peserta</label>
-            <input id="joinName" type="text" placeholder="Masukkan nama Anda" maxlength="24" />
-          </div>
-          <div class="form-group">
-            <label for="joinCode">Kode Room (6 Karakter)</label>
-            <input id="joinCode" type="text" placeholder="Contoh: CPNS89" maxlength="6" style="text-transform:uppercase;letter-spacing:2px;font-weight:700;" />
-          </div>
-        </div>
-        <button id="btnJoinRoom" class="btn btn-success" onclick="joinRoom()">Gabung ke Room</button>
-      </div>
-
-      <p id="homeMsg" style="color:var(--danger);font-size:14px;margin-top:12px;"></p>
-    </section>
-
-    <!-- 2. LOBBY RUANG TUNGGU -->
-    <section id="viewLobby" class="card hidden">
-      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+    <!-- 1. BERANDA -->
+    <section id="viewHome">
+      <div class="hero">
         <div>
-          <h2 style="margin-bottom:4px;">Lobby Ruang Tunggu</h2>
-          <span id="lobbyRules" style="color:var(--muted);font-size:14px;"></span>
+          <h1>Lomba CAT SKD CPNS Real-Time</h1>
+          <p>Buat room dengan Kode Room 6 karakter, ajak 1–5 peserta, lalu mulai serentak di Paket #1–#20 (110 atau 30 soal).</p>
         </div>
-        <button class="btn btn-outline" onclick="leaveRoom()">Keluar Room</button>
       </div>
 
-      <div class="room-code-box" id="lobbyCodeDisplay">------</div>
-      <div style="text-align:center;margin-bottom:16px;">
-        <button class="btn btn-outline" onclick="copyRoomCode()">Salin Kode Room</button>
-        <span id="copyFeedback" style="font-size:13px;color:var(--success);margin-left:8px;"></span>
-      </div>
+      <div class="card">
+        <div class="segmented" role="tablist">
+          <button class="seg-btn active" data-tab="host" onclick="switchTab('host')">Buat Room (Host)</button>
+          <button class="seg-btn" data-tab="join" onclick="switchTab('join')">Gabung Room</button>
+        </div>
 
-      <h3>Daftar Peserta (<span id="playerCount">0</span>/<span id="playerMax">5</span>)</h3>
-      <ul id="lobbyPlayerList" class="player-list"></ul>
+        <div id="tabHost">
+          <div class="grid-2">
+            <div class="form-group">
+              <label for="hostName">Nama Host</label>
+              <input id="hostName" type="text" placeholder="Contoh: Raka" maxlength="24" />
+            </div>
+            <div class="form-group">
+              <label for="pkgSelect">Paket Variasi Soal</label>
+              <select id="pkgSelect"></select>
+            </div>
+            <div class="form-group">
+              <label for="modeSelect">Panjang Tes &amp; Durasi</label>
+              <select id="modeSelect">
+                <option value="110">Versi Penuh — 110 Soal / 100 Menit</option>
+                <option value="30">Versi Pendek — 30 Soal / 27 Menit</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="maxPlayers">Kapasitas Peserta</label>
+              <select id="maxPlayers">
+                <option value="2">2 Peserta</option>
+                <option value="3">3 Peserta</option>
+                <option value="4">4 Peserta</option>
+                <option value="5" selected>5 Peserta</option>
+              </select>
+            </div>
+          </div>
+          <button id="btnCreateRoom" class="btn btn-primary" onclick="createRoom()">Buat Room &amp; Dapatkan Kode</button>
+        </div>
 
-      <div style="margin-top:16px;">
-        <button id="btnStartMatch" class="btn btn-primary hidden" onclick="startMatch()">Mulai Lomba Bersamaan</button>
-        <p id="waitingHostText" style="color:var(--muted);font-size:14px;" class="hidden">
-          Menunggu Host memulai lomba. Begitu Host menekan mulai, ujian akan terbuka otomatis.
-        </p>
+        <div id="tabJoin" class="hidden">
+          <div class="grid-2">
+            <div class="form-group">
+              <label for="joinName">Nama Peserta</label>
+              <input id="joinName" type="text" placeholder="Nama tampilan di klasemen" maxlength="24" />
+            </div>
+            <div class="form-group">
+              <label for="joinCode">Kode Room (6 Karakter)</label>
+              <input id="joinCode" type="text" placeholder="CPNS89" maxlength="6" style="text-transform:uppercase;letter-spacing:0.2em;font-weight:800;" />
+            </div>
+          </div>
+          <button id="btnJoinRoom" class="btn btn-success" onclick="joinRoom()">Gabung ke Room</button>
+        </div>
+
+        <p id="homeMsg" style="color:var(--bad);font-size:13.5px;font-weight:600;margin:12px 0 0;"></p>
       </div>
     </section>
 
-    <!-- 3. HALAMAN UJIAN CAT BKN -->
+    <!-- 2. LOBBY -->
+    <section id="viewLobby" class="card hidden">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+        <div>
+          <h2 style="margin:0;font-size:21px;font-weight:800;letter-spacing:-0.02em;">Ruang Tunggu</h2>
+          <div id="lobbyRules" style="color:var(--muted);font-size:13.5px;margin-top:3px;"></div>
+        </div>
+        <button class="btn btn-ghost" onclick="leaveRoom()">Keluar Room</button>
+      </div>
+
+      <div class="room-banner">
+        <div>
+          <div style="font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:var(--muted);">Kode Room</div>
+          <div id="lobbyCodeDisplay" class="room-code">------</div>
+        </div>
+        <button class="btn btn-primary" onclick="copyRoomCode()">Salin Kode</button>
+      </div>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h3 style="margin:0;font-size:14px;font-weight:800;">Peserta Terhubung (<span id="playerCount">0</span>/<span id="playerMax">5</span>)</h3>
+      </div>
+      <div id="lobbyPlayerList" class="player-grid"></div>
+
+      <div style="margin-top:18px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+        <button id="btnStartMatch" class="btn btn-success hidden" onclick="startMatch()">Mulai Lomba Bersamaan</button>
+        <span id="waitingHostText" class="hidden" style="color:var(--muted);font-size:13.5px;">Menunggu Host memulai lomba…</span>
+      </div>
+    </section>
+
+    <!-- 3. UJIAN -->
     <section id="viewExam" class="hidden">
+      <div class="progress-track"><div id="examProgressFill" class="progress-fill"></div></div>
       <div class="exam-layout">
         <div class="card">
-          <div class="question-meta">
-            <div>
-              <strong id="qNumberLabel">Soal 1 / 110</strong>
-              <span id="qCatBadge" class="badge" style="margin-left:8px;">TWK</span>
+          <div class="q-head">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <strong id="qNumberLabel" style="font-size:15px;">Soal 1 / 110</strong>
+              <span id="qCatBadge" class="badge twk">TWK</span>
+              <span id="qSubLabel" style="font-size:13px;color:var(--muted);"></span>
             </div>
-            <span id="qSubLabel" style="font-size:13px;color:var(--muted);"></span>
+            <span id="qAnsweredStat" style="font-size:12.5px;color:var(--muted);font-weight:600;"></span>
           </div>
 
-          <div id="qText" class="question-text"></div>
-          <div id="qVisual" class="svg-wrap"></div>
+          <div id="qText" class="q-text"></div>
+          <div id="qVisual" class="svg-wrap hidden"></div>
           <div id="qOptions"></div>
 
-          <div class="exam-actions">
-            <button class="btn btn-outline" onclick="prevQuestion()">&larr; Sebelumnya</button>
+          <div class="exam-bar">
+            <button class="btn btn-ghost" onclick="prevQuestion()">← Sebelumnya</button>
             <button class="btn btn-warning" onclick="toggleRagu()">Ragu-Ragu</button>
-            <button class="btn btn-primary" onclick="nextQuestion()">Selanjutnya &rarr;</button>
+            <button class="btn btn-primary" onclick="nextQuestion()">Selanjutnya →</button>
             <button class="btn btn-danger" style="margin-left:auto;" onclick="openFinishModal()">Selesai Ujian</button>
           </div>
+          <div class="shortcut-hint">Pintasan: tekan <strong>A–E</strong> untuk menjawab, <strong>← / →</strong> pindah soal, <strong>R</strong> tandai ragu-ragu.</div>
         </div>
 
-        <aside class="card">
-          <div style="display:flex;justify-content:space-between;align-items:center;">
-            <strong>Navigasi Soal</strong>
-            <select id="navFilter" style="width:auto;padding:4px 8px;font-size:12px;" onchange="renderNavGrid()">
+        <aside class="card sticky-aside">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <strong style="font-size:14px;">Navigasi Nomor</strong>
+            <select id="navFilter" style="width:auto;padding:5px 9px;font-size:12px;" onchange="renderNavGrid()">
               <option value="ALL">Semua</option>
               <option value="TWK">TWK</option>
               <option value="TIU">TIU</option>
@@ -278,68 +409,79 @@
             </select>
           </div>
           <div id="navGrid" class="nav-grid"></div>
+          <div class="legend">
+            <span><i style="background:var(--ok);"></i>Terjawab</span>
+            <span><i style="background:#f59e0b;"></i>Ragu</span>
+            <span><i style="background:#e2e8f0;"></i>Kosong</span>
+          </div>
 
-          <div class="live-board">
-            <h3 style="font-size:14px;margin:14px 0 6px;">Live Klasemen Room</h3>
+          <div style="margin-top:16px;">
+            <strong style="font-size:13.5px;display:block;margin-bottom:8px;">Live Klasemen</strong>
             <div id="liveBoardList"></div>
           </div>
         </aside>
       </div>
     </section>
 
-    <!-- 4. HASIL, LEADERBOARD & PEMBAHASAN -->
-    <section id="viewResult" class="card hidden">
-      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
-        <div>
-          <h2 style="margin-bottom:4px;">Papan Peringkat Akhir (Leaderboard)</h2>
-          <p id="resultSubtitle" style="color:var(--muted);margin:0;font-size:14px;"></p>
+    <!-- 4. HASIL & PEMBAHASAN -->
+    <section id="viewResult" class="hidden">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+          <div>
+            <h2 style="margin:0;font-size:21px;font-weight:800;letter-spacing:-0.02em;">Papan Peringkat Akhir</h2>
+            <div id="resultSubtitle" style="color:var(--muted);font-size:13.5px;margin-top:3px;"></div>
+          </div>
+          <button class="btn btn-primary" onclick="leaveRoom()">Kembali ke Beranda</button>
         </div>
-        <button class="btn btn-primary" onclick="leaveRoom()">Kembali ke Beranda</button>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Peserta</th>
+                <th>TWK</th>
+                <th>TIU</th>
+                <th>TKP</th>
+                <th>Total</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="leaderboardBody"></tbody>
+          </table>
+        </div>
       </div>
 
-      <table>
-        <thead>
-          <tr>
-            <th>Rank</th>
-            <th>Nama Peserta</th>
-            <th>TWK</th>
-            <th>TIU</th>
-            <th>TKP</th>
-            <th>Total</th>
-            <th>Status</th>
-          </tr>
-        </thead>
-        <tbody id="leaderboardBody"></tbody>
-      </table>
-
-      <div style="margin-top:24px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
-        <h3 style="margin:0;">Pembahasan Soal</h3>
-        <select id="reviewFilter" style="width:auto;" onchange="renderReview()">
-          <option value="ALL">Semua Soal</option>
-          <option value="CORRECT">Benar / Skor Tertinggi</option>
-          <option value="WRONG">Salah / Belum Terjawab</option>
-          <option value="TWK">TWK Saja</option>
-          <option value="TIU">TIU Saja</option>
-          <option value="TKP">TKP Saja</option>
-        </select>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px;">
+          <h3 style="margin:0;font-size:16px;font-weight:800;">Pembahasan Soal</h3>
+          <select id="reviewFilter" style="width:auto;" onchange="renderReview()">
+            <option value="ALL">Semua Soal</option>
+            <option value="CORRECT">Benar / Skor 5</option>
+            <option value="WRONG">Salah / Belum Terjawab</option>
+            <option value="TWK">TWK</option>
+            <option value="TIU">TIU</option>
+            <option value="TKP">TKP</option>
+          </select>
+        </div>
+        <div id="reviewContainer"></div>
       </div>
-      <div id="reviewContainer" style="margin-top:12px;"></div>
     </section>
   </main>
 
-  <!-- Modal Konfirmasi Selesai -->
+  <!-- Modal Konfirmasi -->
   <div id="finishModal" class="modal-backdrop hidden">
     <div class="modal-card">
-      <h3>Akhiri Ujian?</h3>
-      <p style="color:var(--muted);font-size:14px;">
-        Skor akhir Anda akan dikunci dan dikirim ke Papan Peringkat Room. Pastikan semua soal sudah diperiksa.
-      </p>
-      <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:16px;">
-        <button class="btn btn-outline" onclick="closeFinishModal()">Batal</button>
-        <button class="btn btn-danger" onclick="finishExam()">Ya, Selesai</button>
+      <h3 style="margin:0 0 6px;font-size:18px;font-weight:800;">Akhiri Ujian?</h3>
+      <p id="finishSummary" style="margin:0;color:var(--muted);font-size:13.5px;line-height:1.55;"></p>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:18px;">
+        <button class="btn btn-ghost" onclick="closeFinishModal()">Batal</button>
+        <button class="btn btn-danger" onclick="finishExam()">Ya, Kirim Skor</button>
       </div>
     </div>
   </div>
+
+  <div id="toast" class="toast hidden"></div>
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
@@ -367,24 +509,22 @@
     try {
       const app = initializeApp(firebaseConfig);
       db = getFirestore(app);
-      connStatus.textContent = "Firebase Online";
       connStatus.classList.add("online");
+      connStatus.querySelector("span:last-child").textContent = "Firebase Online";
     } catch (err) {
-      connStatus.textContent = "Mode Offline (Error)";
       connStatus.classList.add("offline");
-      console.error("Firebase init error:", err);
+      connStatus.querySelector("span:last-child").textContent = "Mode Offline";
+      console.error(err);
     }
 
-    // Isi dropdown 20 paket
     const pkgSelect = document.getElementById("pkgSelect");
     for (let i = 1; i <= 20; i++) {
       const opt = document.createElement("option");
       opt.value = i;
-      opt.textContent = `Paket Variasi #${i} (Seed Deterministik)`;
+      opt.textContent = `Paket Variasi #${i}`;
       pkgSelect.appendChild(opt);
     }
 
-    // Identitas pemain per tab (mendukung pemulihan saat refresh)
     let playerId = sessionStorage.getItem("cpns_player_id");
     if (!playerId) {
       playerId = "p_" + Math.random().toString(36).slice(2, 10);
@@ -392,38 +532,29 @@
     }
 
     const state = {
-      roomCode: null,
-      playerId,
-      playerName: "",
-      isHost: false,
-      unsubscribe: null,
-      roomData: null,
-      questions: [],
-      answers: {},
-      ragu: {},
-      currentIdx: 0,
-      timerInterval: null,
-      submitted: false
+      roomCode: null, playerId, playerName: "", isHost: false,
+      unsubscribe: null, roomData: null, questions: [],
+      answers: {}, ragu: {}, currentIdx: 0, timerInterval: null, submitted: false
     };
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.add("hidden"), 2000);
+    }
 
     function saveSessionBackup() {
       if (!state.roomCode) return;
       sessionStorage.setItem("cpns_session_backup", JSON.stringify({
-        roomCode: state.roomCode,
-        playerName: state.playerName,
-        isHost: state.isHost,
-        answers: state.answers,
-        ragu: state.ragu,
-        currentIdx: state.currentIdx,
-        submitted: state.submitted
+        roomCode: state.roomCode, playerName: state.playerName, isHost: state.isHost,
+        answers: state.answers, ragu: state.ragu, currentIdx: state.currentIdx, submitted: state.submitted
       }));
     }
+    function clearSessionBackup() { sessionStorage.removeItem("cpns_session_backup"); }
 
-    function clearSessionBackup() {
-      sessionStorage.removeItem("cpns_session_backup");
-    }
-
-    // --- PENGHITUNG PENGUNJUNG ONLINE (PRESENCE) ---
+    // Presence Online
     let sessionId = sessionStorage.getItem("cpns_presence_id");
     if (!sessionId) {
       sessionId = "sess_" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
@@ -433,59 +564,34 @@
     function initOnlinePresence() {
       if (!db) return;
       const presenceRef = doc(db, "online_users", sessionId);
-
       const sendHeartbeat = async () => {
         if (document.visibilityState === "hidden") return;
-        const clientNow = Date.now();
         try {
-          await setDoc(presenceRef, { lastSeen: clientNow, serverTs: serverTimestamp() }, { merge: true });
+          await setDoc(presenceRef, { lastSeen: Date.now(), serverTs: serverTimestamp() }, { merge: true });
           const snap = await getDoc(presenceRef);
           const srv = snap.data()?.serverTs;
-          if (srv && typeof srv.toMillis === "function") {
-            clockOffsetMs = srv.toMillis() - Date.now();
-          }
-        } catch (err) {
-          console.warn("Heartbeat presence error:", err);
-        }
+          if (srv && typeof srv.toMillis === "function") clockOffsetMs = srv.toMillis() - Date.now();
+        } catch {}
       };
-
       sendHeartbeat();
       const hbTimer = setInterval(sendHeartbeat, 25000);
+      const unsub = onSnapshot(collection(db, "online_users"), (snap) => {
+        const cutoff = (Date.now() + clockOffsetMs) - 65000;
+        let active = 0;
+        snap.forEach((d) => {
+          const data = d.data();
+          const ts = typeof data.serverTs?.toMillis === "function" ? data.serverTs.toMillis() : data.lastSeen;
+          if (typeof ts === "number" && ts >= cutoff) active++;
+        });
+        onlineEl.querySelector("span:last-child").textContent = `${active} Online`;
+      }, () => { onlineEl.querySelector("span:last-child").textContent = "- Online"; });
 
-      const unsubPresence = onSnapshot(
-        collection(db, "online_users"),
-        (snap) => {
-          const syncedNow = Date.now() + clockOffsetMs;
-          const cutoff = syncedNow - 65000;
-          let active = 0;
-          snap.forEach((d) => {
-            const data = d.data();
-            const ts = typeof data.serverTs?.toMillis === "function"
-              ? data.serverTs.toMillis()
-              : data.lastSeen;
-            if (typeof ts === "number" && ts >= cutoff) active++;
-          });
-          if (onlineEl) onlineEl.textContent = `${active} Online`;
-        },
-        () => {
-          if (onlineEl) onlineEl.textContent = "- Online";
-        }
-      );
-
-      document.addEventListener("visibilitychange", () => {
-        if (document.visibilityState === "visible") sendHeartbeat();
-      });
-
-      window.addEventListener("pagehide", () => {
-        clearInterval(hbTimer);
-        unsubPresence();
-        deleteDoc(presenceRef).catch(() => {});
-      });
+      document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") sendHeartbeat(); });
+      window.addEventListener("pagehide", () => { clearInterval(hbTimer); unsub(); deleteDoc(presenceRef).catch(() => {}); });
     }
-
     if (db) initOnlinePresence();
 
-    // --- GENERATOR SOAL DETERMINISTIK ---
+    // Generator Soal
     function createRng(seed) {
       let a = seed * 2654435761;
       return function() {
@@ -495,144 +601,85 @@
         return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
       };
     }
-
-    function pick(rng, arr) {
-      return arr[Math.floor(rng() * arr.length)];
-    }
+    function pick(rng, arr) { return arr[Math.floor(rng() * arr.length)]; }
 
     function generateSvgMatrix(rng) {
       const shapes = ["circle", "rect", "triangle"];
       const s1 = pick(rng, shapes);
-      const c1 = pick(rng, ["#1d4ed8", "#dc2626", "#16a34a", "#0f172a"]);
+      const c1 = pick(rng, ["#2563eb", "#dc2626", "#16a34a", "#0f172a"]);
       const rot = [0, 90, 180, 270][Math.floor(rng() * 4)];
       let inner = "";
       for (let r = 0; r < 3; r++) {
         for (let c = 0; c < 3; c++) {
-          const x = c * 60 + 30, y = r * 60 + 30;
-          inner += `<rect x="${c*60+2}" y="${r*60+2}" width="56" height="56" fill="#f8fafc" stroke="#94a3b8"/>`;
+          const x = c * 62 + 31, y = r * 62 + 31;
+          inner += `<rect x="${c*62+3}" y="${r*62+3}" width="56" height="56" rx="8" fill="#ffffff" stroke="#cbd5e1"/>`;
           if (r === 2 && c === 2) {
-            inner += `<text x="${x}" y="${y+6}" text-anchor="middle" font-size="22" font-weight="bold" fill="#1d4ed8">?</text>`;
+            inner += `<text x="${x}" y="${y+7}" text-anchor="middle" font-size="22" font-weight="800" fill="#2563eb">?</text>`;
           } else {
             const angle = (rot + (r + c) * 90) % 360;
-            if (s1 === "circle") {
-              inner += `<circle cx="${x}" cy="${y}" r="${10 + c*3}" fill="${c1}" opacity="${0.4 + r*0.25}"/>`;
-            } else if (s1 === "rect") {
-              inner += `<rect x="${x-10}" y="${y-10}" width="20" height="20" fill="${c1}" transform="rotate(${angle} ${x} ${y})"/>`;
-            } else {
-              inner += `<polygon points="${x},${y-14} ${x-13},${y+11} ${x+13},${y+11}" fill="${c1}" transform="rotate(${angle} ${x} ${y})"/>`;
-            }
+            if (s1 === "circle") inner += `<circle cx="${x}" cy="${y}" r="${10 + c*3}" fill="${c1}" opacity="${0.45 + r*0.25}"/>`;
+            else if (s1 === "rect") inner += `<rect x="${x-10}" y="${y-10}" width="20" height="20" rx="3" fill="${c1}" transform="rotate(${angle} ${x} ${y})"/>`;
+            else inner += `<polygon points="${x},${y-14} ${x-13},${y+11} ${x+13},${y+11}" fill="${c1}" transform="rotate(${angle} ${x} ${y})"/>`;
           }
         }
       }
-      return `<svg width="184" height="184" viewBox="0 0 184 184">${inner}</svg>`;
+      return `<svg width="190" height="190" viewBox="0 0 190 190">${inner}</svg>`;
     }
 
     function generateQuestions(pkgNum, mode) {
       const rng = createRng(Number(pkgNum) * 997 + Number(mode));
-      const counts = Number(mode) === 110
-        ? { TWK: 30, TIU: 35, TKP: 45 }
-        : { TWK: 10, TIU: 10, TKP: 10 };
-
+      const counts = Number(mode) === 110 ? { TWK: 30, TIU: 35, TKP: 45 } : { TWK: 10, TIU: 10, TKP: 10 };
       const list = [];
       const twkTopics = [
         { sub: "Nasionalisme", stem: "Seorang ASN menolak mengutamakan kepentingan kelompok daerahnya di atas kepentingan pelayanan publik nasional. Sikap tersebut paling tepat mencerminkan nilai...", opts: ["Nasionalisme inklusif", "Etnosentrisme", "Primordialisme", "Chauvinisme", "Nepotisme"], ans: 0, exp: "Nasionalisme menempatkan persatuan dan kepentingan bangsa di atas kepentingan pribadi maupun golongan." },
         { sub: "Integritas", stem: "Saat menerima tawaran gratifikasi dari rekanan agar mempercepat proses administrasi, tindakan ASN yang berintegritas sesuai kode etik adalah...", opts: ["Menolak dengan tegas dan melaporkan sesuai mekanisme", "Menerima jika nilainya kecil", "Menyimpan untuk kas kantor", "Menunda keputusan sampai akhir tahun", "Meminta rekanan memberikannya di luar kantor"], ans: 0, exp: "Penolakan tegas disertai pelaporan gratifikasi adalah wujud konsistensi integritas ASN." },
         { sub: "Bela Negara", stem: "Wujud bela negara non-militer yang paling relevan dilakukan oleh generasi muda dan ASN di era digital adalah...", opts: ["Menyaring dan meluruskan disinformasi/hoaks yang memecah belah", "Menghindari penggunaan media sosial", "Menyebarkan berita tanpa verifikasi", "Bersikap acuh terhadap isu kebangsaan", "Mengutamakan produk luar negeri"], ans: 0, exp: "Literasi digital dan melawan hoaks merupakan bentuk nyata menjaga kedaulatan dan persatuan bangsa." },
         { sub: "Empat Konsensus Kebangsaan", stem: "Pengambilan keputusan melalui musyawarah untuk mufakat dalam rapat instansi merupakan pengamalan Pancasila sila ke-...", opts: ["Keempat", "Pertama", "Kedua", "Ketiga", "Kelima"], ans: 0, exp: "Sila keempat menekankan prinsip permusyawaratan dan perwakilan dalam pengambilan keputusan." },
-        { sub: "Bahasa Indonesia", stem: "Manakah kalimat efektif yang sesuai dengan kaidah EYD V untuk dokumen kedinasan?", opts: ["Para peserta diwajibkan mengisi daftar hadir sebelum ujian dimulai.", "Para peserta-peserta diwajibkan mengisi daftar hadir.", "Bagi para peserta diwajibkan mengisi daftar hadir.", "Kepada para peserta dipersilakan untuk mengisi daftar hadirnya.", "Daftar hadir wajib diisi oleh para peserta-peserta sekalian."], ans: 0, exp: "Kalimat efektif menghindari pleonasme seperti 'para peserta-peserta' dan subjek yang diawali preposisi 'bagi/kepada'." }
+        { sub: "Bahasa Indonesia", stem: "Manakah kalimat efektif yang sesuai dengan kaidah EYD V untuk dokumen kedinasan?", opts: ["Para peserta diwajibkan mengisi daftar hadir sebelum ujian dimulai.", "Para peserta-peserta diwajibkan mengisi daftar hadir.", "Bagi para peserta diwajibkan mengisi daftar hadir.", "Kepada para peserta dipersilakan untuk mengisi daftar hadirnya.", "Daftar hadir wajib diisi oleh para peserta-peserta sekalian."], ans: 0, exp: "Kalimat efektif menghindari pleonasme dan subjek yang diawali preposisi." }
       ];
-
       for (let i = 0; i < counts.TWK; i++) {
         const t = twkTopics[(i + Number(pkgNum)) % twkTopics.length];
-        list.push({
-          cat: "TWK", sub: t.sub,
-          text: `[Paket #${pkgNum}] ${t.stem}`,
-          svg: "", options: t.opts, answer: t.ans, explanation: t.exp
-        });
+        list.push({ cat: "TWK", sub: t.sub, text: `[Paket #${pkgNum}] ${t.stem}`, svg: "", options: t.opts, answer: t.ans, explanation: t.exp });
       }
-
       for (let i = 0; i < counts.TIU; i++) {
         const type = i % 3;
         if (type === 0) {
-          const a = Math.floor(rng() * 15) + 5;
-          const b = Math.floor(rng() * 8) + 2;
-          const s = [a, a + b, a + 2*b, a + 3*b, a + 4*b];
-          const ansVal = a + 5*b;
-          list.push({
-            cat: "TIU", sub: "Deret Angka",
-            text: `Tentukan angka berikutnya dari deret berikut: ${s.join(", ")}, ...`,
-            svg: "",
-            options: [String(ansVal), String(ansVal + b), String(ansVal - 1), String(ansVal + 2), String(ansVal - b)],
-            answer: 0,
-            explanation: `Pola deret bertambah konstan +${b} setiap suku. Maka ${s[4]} + ${b} = ${ansVal}.`
-          });
+          const a = Math.floor(rng() * 15) + 5, b = Math.floor(rng() * 8) + 2;
+          const s = [a, a + b, a + 2*b, a + 3*b, a + 4*b], ansVal = a + 5*b;
+          list.push({ cat: "TIU", sub: "Deret Angka", text: `Tentukan angka berikutnya dari deret berikut: ${s.join(", ")}, ...`, svg: "", options: [String(ansVal), String(ansVal + b), String(ansVal - 1), String(ansVal + 2), String(ansVal - b)], answer: 0, explanation: `Pola deret bertambah konstan +${b}. Maka ${s[4]} + ${b} = ${ansVal}.` });
         } else if (type === 1) {
-          const p = Math.floor(rng() * 20) + 10;
-          const q = p + Math.floor(rng() * 10) + 1;
-          list.push({
-            cat: "TIU", sub: "Perbandingan Kuantitatif",
-            text: `Diketahui P = ${p} × 2 dan Q = ${q} × 2. Manakah pernyataan yang benar?`,
-            svg: "",
-            options: ["P < Q", "P > Q", "P = Q", "P = 2Q", "Hubungan P dan Q tidak dapat ditentukan"],
-            answer: 0,
-            explanation: `P = ${p*2} dan Q = ${q*2}, sehingga jelas P < Q.`
-          });
+          const p = Math.floor(rng() * 20) + 10, q = p + Math.floor(rng() * 10) + 1;
+          list.push({ cat: "TIU", sub: "Perbandingan Kuantitatif", text: `Diketahui P = ${p} × 2 dan Q = ${q} × 2. Manakah pernyataan yang benar?`, svg: "", options: ["P < Q", "P > Q", "P = Q", "P = 2Q", "Hubungan P dan Q tidak dapat ditentukan"], answer: 0, explanation: `P = ${p*2} dan Q = ${q*2}, sehingga P < Q.` });
         } else {
-          list.push({
-            cat: "TIU", sub: "Penalaran Matriks 3×3",
-            text: `Perhatikan pola matriks gambar 3×3 berikut. Perubahan rotasi/ukuran berjalan teratur per baris dan kolom. Pilih sifat gambar yang paling tepat untuk mengisi kotak tanda tanya (?).`,
-            svg: generateSvgMatrix(rng),
-            options: [
-              "Melanjutkan urutan rotasi dan ukuran kolom ke-3",
-              "Kembali ke ukuran terkecil kolom ke-1",
-              "Berwarna putih polos tanpa bentuk",
-              "Berbeda jenis bangun dari seluruh matriks",
-              "Menjadi dua bentuk yang bertumpuk acak"
-            ],
-            answer: 0,
-            explanation: "Dalam penalaran matriks 3×3, elemen pojok kanan bawah mengikuti kombinasi tren baris ke-3 dan kolom ke-3."
-          });
+          list.push({ cat: "TIU", sub: "Matriks 3×3", text: "Perhatikan pola matriks gambar 3×3 berikut. Pilih sifat gambar yang paling tepat untuk mengisi kotak tanda tanya (?).", svg: generateSvgMatrix(rng), options: ["Melanjutkan urutan rotasi dan ukuran kolom ke-3", "Kembali ke ukuran terkecil kolom ke-1", "Berwarna putih polos tanpa bentuk", "Berbeda jenis bangun dari seluruh matriks", "Menjadi dua bentuk yang bertumpuk acak"], answer: 0, explanation: "Elemen pojok kanan bawah mengikuti kombinasi tren baris ke-3 dan kolom ke-3." });
         }
       }
-
       const tkpTopics = [
         { sub: "Pelayanan Publik", stem: "Seorang warga datang mendekati jam tutup layanan dengan berkas mendesak. Sikap Anda adalah...", opts: ["Membantu memeriksa dan memproses berkasnya sesuai SOP dengan ramah", "Memintanya datang besok pagi tanpa penjelasan", "Meminta rekan lain yang menggantikan lalu langsung pulang", "Menyuruhnya mengisi formulir sendiri lalu pergi", "Menerima berkas tetapi tidak menjamin kapan diproses"] },
-        { sub: "Adaptasi terhadap Perkembangan TIK", stem: "Instansi Anda mulai menerapkan aplikasi kerja digital dan AI untuk efisiensi laporan. Sikap Anda...", opts: ["Mempelajari fitur baru, memanfaatkannya secara bijak, dan menjaga keamanan data", "Tetap memakai cara manual agar tidak repot", "Mengunggah semua dokumen rahasia instansi ke AI publik", "Menunggu orang lain selesai mencoba baru ikut", "Menolak perubahan karena merasa sudah nyaman"] },
+        { sub: "Adaptasi TIK", stem: "Instansi Anda mulai menerapkan aplikasi kerja digital dan AI untuk efisiensi laporan. Sikap Anda...", opts: ["Mempelajari fitur baru, memanfaatkannya secara bijak, dan menjaga keamanan data", "Tetap memakai cara manual agar tidak repot", "Mengunggah semua dokumen rahasia instansi ke AI publik", "Menunggu orang lain selesai mencoba baru ikut", "Menolak perubahan karena merasa sudah nyaman"] },
         { sub: "Jejaring Kerja", stem: "Dalam proyek lintas divisi terjadi perbedaan pendapat mengenai prioritas kerja. Langkah terbaik Anda adalah...", opts: ["Mengajak diskusi terbuka untuk menyelaraskan tujuan bersama", "Mengerjakan bagian sendiri tanpa peduli divisi lain", "Melaporkan divisi lain ke pimpinan tanpa konfirmasi", "Memaksakan pendapat pribadi agar dianggap tegas", "Menghentikan proyek sampai semua sepakat sendiri"] }
       ];
-
       for (let i = 0; i < counts.TKP; i++) {
         const t = tkpTopics[(i + Number(pkgNum)) % tkpTopics.length];
-        list.push({
-          cat: "TKP", sub: t.sub,
-          text: `[Paket #${pkgNum}] ${t.stem}`,
-          svg: "",
-          options: t.opts,
-          weights: [5, 2, 3, 4, 1],
-          explanation: "Jawaban dengan bobot 5 menunjukkan sikap paling proaktif, solutif, adaptif, dan tetap patuh pada SOP/etika ASN."
-        });
+        list.push({ cat: "TKP", sub: t.sub, text: `[Paket #${pkgNum}] ${t.stem}`, svg: "", options: t.opts, weights: [5, 2, 3, 4, 1], explanation: "Bobot 5 mencerminkan sikap paling proaktif, solutif, adaptif, dan patuh SOP." });
       }
       return list;
     }
 
     function randomCode() {
       const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-      let out = "";
-      for (let i = 0; i < 6; i++) out += chars[Math.floor(Math.random() * chars.length)];
-      return out;
+      return Array.from({ length: 6 }, () => chars[Math.floor(Math.random() * chars.length)]).join("");
     }
 
     window.switchTab = (tab) => {
-      document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+      document.querySelectorAll(".seg-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
       document.getElementById("tabHost").classList.toggle("hidden", tab !== "host");
       document.getElementById("tabJoin").classList.toggle("hidden", tab !== "join");
       document.getElementById("homeMsg").textContent = "";
     };
 
     function showView(id) {
-      ["viewHome", "viewLobby", "viewExam", "viewResult"].forEach(v => {
-        document.getElementById(v).classList.toggle("hidden", v !== id);
-      });
+      ["viewHome", "viewLobby", "viewExam", "viewResult"].forEach(v => document.getElementById(v).classList.toggle("hidden", v !== id));
     }
 
     window.createRoom = async () => {
@@ -644,35 +691,19 @@
       const maxPlayers = Number(document.getElementById("maxPlayers").value);
       const code = randomCode();
 
-      state.playerName = name;
-      state.isHost = true;
-      state.roomCode = code;
-      state.answers = {};
-      state.ragu = {};
-      state.currentIdx = 0;
-      state.submitted = false;
+      state.playerName = name; state.isHost = true; state.roomCode = code;
+      state.answers = {}; state.ragu = {}; state.currentIdx = 0; state.submitted = false;
 
       try {
         await setDoc(doc(db, "cpns_rooms", code), {
-          code,
-          hostId: state.playerId,
-          pkg,
-          mode,
+          code, hostId: state.playerId, pkg, mode,
           durationSec: mode === 110 ? 100 * 60 : 27 * 60,
-          maxPlayers,
-          status: "waiting",
-          startTime: null,
-          players: {
-            [state.playerId]: {
-              name, isHost: true, answered: 0, twk: 0, tiu: 0, tkp: 0, total: 0, finished: false
-            }
-          }
+          maxPlayers, status: "waiting", startTime: null,
+          players: { [state.playerId]: { name, isHost: true, answered: 0, twk: 0, tiu: 0, tkp: 0, total: 0, finished: false } }
         });
         saveSessionBackup();
         listenRoom(code);
-      } catch (e) {
-        msg.textContent = "Gagal membuat room: " + e.message;
-      }
+      } catch (e) { msg.textContent = "Gagal membuat room: " + e.message; }
     };
 
     window.joinRoom = async () => {
@@ -680,41 +711,26 @@
       if (!db) { msg.textContent = "Koneksi Firebase belum siap."; return; }
       const name = document.getElementById("joinName").value.trim();
       const code = document.getElementById("joinCode").value.trim().toUpperCase();
-      if (!name || code.length !== 6) {
-        msg.textContent = "Isi nama dan Kode Room 6 karakter dengan benar.";
-        return;
-      }
+      if (!name || code.length !== 6) { msg.textContent = "Isi nama dan Kode Room 6 karakter."; return; }
+
       try {
         const ref = doc(db, "cpns_rooms", code);
         let joinedData = null;
-
         await runTransaction(db, async (tx) => {
           const snap = await tx.get(ref);
           if (!snap.exists()) throw new Error("Room tidak ditemukan.");
           const data = snap.data();
           const players = data.players || {};
-          const alreadyIn = Boolean(players[state.playerId]);
-          if (!alreadyIn && Object.keys(players).length >= data.maxPlayers) {
-            throw new Error("Room sudah penuh.");
-          }
+          if (!players[state.playerId] && Object.keys(players).length >= data.maxPlayers) throw new Error("Room sudah penuh.");
           tx.update(ref, {
-            [`players.${state.playerId}`]: players[state.playerId] || {
-              name,
-              isHost: data.hostId === state.playerId,
-              answered: 0, twk: 0, tiu: 0, tkp: 0, total: 0, finished: false
-            }
+            [`players.${state.playerId}`]: players[state.playerId] || { name, isHost: data.hostId === state.playerId, answered: 0, twk: 0, tiu: 0, tkp: 0, total: 0, finished: false }
           });
           joinedData = data;
         });
-
-        state.playerName = name;
-        state.isHost = joinedData.hostId === state.playerId;
-        state.roomCode = code;
+        state.playerName = name; state.isHost = joinedData.hostId === state.playerId; state.roomCode = code;
         saveSessionBackup();
         listenRoom(code);
-      } catch (e) {
-        msg.textContent = "Gagal bergabung: " + e.message;
-      }
+      } catch (e) { msg.textContent = "Gagal bergabung: " + e.message; }
     };
 
     function listenRoom(code) {
@@ -723,41 +739,31 @@
         if (!snap.exists()) return;
         const data = snap.data();
         state.roomData = data;
-
-        if (data.status === "waiting") {
-          renderLobby(data);
-          showView("viewLobby");
-        } else if (data.status === "started") {
+        if (data.status === "waiting") { renderLobby(data); showView("viewLobby"); }
+        else if (data.status === "started") {
           if (!state.questions.length) {
             state.questions = generateQuestions(data.pkg, data.mode);
             startTimer(data.startTime, data.durationSec);
-            renderQuestion();
-            renderNavGrid();
+            renderQuestion(); renderNavGrid();
           }
           renderLiveBoard(data);
-          if (!state.submitted) showView("viewExam");
-          else renderResult(data);
+          if (!state.submitted) showView("viewExam"); else renderResult(data);
         }
       });
     }
 
     function renderLobby(data) {
       document.getElementById("lobbyCodeDisplay").textContent = data.code;
-      document.getElementById("lobbyRules").textContent =
-        `Paket #${data.pkg} • ${data.mode} Soal • ${Math.round(data.durationSec / 60)} Menit`;
+      document.getElementById("lobbyRules").textContent = `Paket #${data.pkg} • ${data.mode} Soal • ${Math.round(data.durationSec / 60)} Menit`;
       const players = Object.values(data.players || {});
       document.getElementById("playerCount").textContent = players.length;
       document.getElementById("playerMax").textContent = data.maxPlayers;
-
-      const ul = document.getElementById("lobbyPlayerList");
-      ul.innerHTML = "";
-      players.forEach(p => {
-        const li = document.createElement("li");
-        li.innerHTML = `<span><strong>${p.name}</strong></span>
-          <span class="badge ${p.isHost ? "host" : ""}">${p.isHost ? "HOST" : "PESERTA"}</span>`;
-        ul.appendChild(li);
-      });
-
+      document.getElementById("lobbyPlayerList").innerHTML = players.map(p => `
+        <div class="player-tile">
+          <strong>${p.name}</strong>
+          <span class="badge ${p.isHost ? "host" : ""}">${p.isHost ? "HOST" : "PESERTA"}</span>
+        </div>
+      `).join("");
       document.getElementById("btnStartMatch").classList.toggle("hidden", !state.isHost);
       document.getElementById("waitingHostText").classList.toggle("hidden", state.isHost);
     }
@@ -765,29 +771,19 @@
     window.copyRoomCode = () => {
       const code = document.getElementById("lobbyCodeDisplay").textContent;
       navigator.clipboard?.writeText(code).catch(() => {});
-      document.getElementById("copyFeedback").textContent = "Tersalin!";
-      setTimeout(() => { document.getElementById("copyFeedback").textContent = ""; }, 2000);
+      showToast("Kode Room disalin: " + code);
     };
 
     window.startMatch = async () => {
       if (!state.isHost || !state.roomCode) return;
-      const syncedNow = Date.now() + clockOffsetMs;
-      await updateDoc(doc(db, "cpns_rooms", state.roomCode), {
-        status: "started",
-        startTime: syncedNow
-      });
+      await updateDoc(doc(db, "cpns_rooms", state.roomCode), { status: "started", startTime: Date.now() + clockOffsetMs });
     };
 
     window.leaveRoom = () => {
       if (state.unsubscribe) state.unsubscribe();
       if (state.timerInterval) clearInterval(state.timerInterval);
       clearSessionBackup();
-      state.roomCode = null;
-      state.questions = [];
-      state.answers = {};
-      state.ragu = {};
-      state.currentIdx = 0;
-      state.submitted = false;
+      state.roomCode = null; state.questions = []; state.answers = {}; state.ragu = {}; state.currentIdx = 0; state.submitted = false;
       document.getElementById("headerTimer").classList.add("hidden");
       showView("viewHome");
     };
@@ -797,12 +793,8 @@
       el.classList.remove("hidden");
       if (state.timerInterval) clearInterval(state.timerInterval);
       state.timerInterval = setInterval(() => {
-        const syncedNow = Date.now() + clockOffsetMs;
-        const elapsed = Math.floor((syncedNow - startTime) / 1000);
-        const rem = Math.max(0, durationSec - elapsed);
-        const m = String(Math.floor(rem / 60)).padStart(2, "0");
-        const s = String(rem % 60).padStart(2, "0");
-        el.textContent = `${m}:${s}`;
+        const rem = Math.max(0, durationSec - Math.floor(((Date.now() + clockOffsetMs) - startTime) / 1000));
+        el.textContent = `${String(Math.floor(rem / 60)).padStart(2, "0")}:${String(rem % 60).padStart(2, "0")}`;
         el.classList.toggle("danger", rem < 300);
         if (rem <= 0 && !state.submitted) finishExam();
       }, 1000);
@@ -810,21 +802,30 @@
 
     function renderQuestion() {
       const q = state.questions[state.currentIdx];
-      document.getElementById("qNumberLabel").textContent = `Soal ${state.currentIdx + 1} / ${state.questions.length}`;
-      document.getElementById("qCatBadge").textContent = q.cat;
+      const total = state.questions.length;
+      const answeredCount = Object.keys(state.answers).length;
+      document.getElementById("examProgressFill").style.width = `${(answeredCount / total) * 100}%`;
+      document.getElementById("qNumberLabel").textContent = `Soal ${state.currentIdx + 1} / ${total}`;
+      const badge = document.getElementById("qCatBadge");
+      badge.textContent = q.cat;
+      badge.className = `badge ${q.cat.toLowerCase()}`;
       document.getElementById("qSubLabel").textContent = q.sub;
+      document.getElementById("qAnsweredStat").textContent = `${answeredCount}/${total} terjawab`;
       document.getElementById("qText").textContent = q.text;
-      document.getElementById("qVisual").innerHTML = q.svg || "";
+      const vis = document.getElementById("qVisual");
+      vis.innerHTML = q.svg || "";
+      vis.classList.toggle("hidden", !q.svg);
 
+      const letters = ["A", "B", "C", "D", "E"];
       const optWrap = document.getElementById("qOptions");
       optWrap.innerHTML = "";
-      const letters = ["A", "B", "C", "D", "E"];
       q.options.forEach((opt, i) => {
-        const div = document.createElement("div");
-        div.className = "option-item" + (state.answers[state.currentIdx] === i ? " selected" : "");
-        div.innerHTML = `<strong>${letters[i]}.</strong> <span>${opt}</span>`;
-        div.onclick = () => selectAnswer(i);
-        optWrap.appendChild(div);
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "opt-card" + (state.answers[state.currentIdx] === i ? " selected" : "");
+        btn.innerHTML = `<span class="opt-key">${letters[i]}</span><span>${opt}</span>`;
+        btn.onclick = () => selectAnswer(i);
+        optWrap.appendChild(btn);
       });
     }
 
@@ -853,28 +854,13 @@
           [`players.${state.playerId}.total`]: sc.total,
           [`players.${state.playerId}.finished`]: finished
         });
-      } catch (e) { console.warn("Sync error:", e); }
+      } catch {}
     }
 
-    function selectAnswer(i) {
-      state.answers[state.currentIdx] = i;
-      saveSessionBackup();
-      renderQuestion();
-      renderNavGrid();
-      syncProgress(false);
-    }
-
-    window.toggleRagu = () => {
-      state.ragu[state.currentIdx] = !state.ragu[state.currentIdx];
-      saveSessionBackup();
-      renderNavGrid();
-    };
-    window.prevQuestion = () => {
-      if (state.currentIdx > 0) { state.currentIdx--; saveSessionBackup(); renderQuestion(); renderNavGrid(); }
-    };
-    window.nextQuestion = () => {
-      if (state.currentIdx < state.questions.length - 1) { state.currentIdx++; saveSessionBackup(); renderQuestion(); renderNavGrid(); }
-    };
+    function selectAnswer(i) { state.answers[state.currentIdx] = i; saveSessionBackup(); renderQuestion(); renderNavGrid(); syncProgress(false); }
+    window.toggleRagu = () => { state.ragu[state.currentIdx] = !state.ragu[state.currentIdx]; saveSessionBackup(); renderNavGrid(); showToast(state.ragu[state.currentIdx] ? "Ditandai ragu-ragu" : "Tanda ragu dilepas"); };
+    window.prevQuestion = () => { if (state.currentIdx > 0) { state.currentIdx--; saveSessionBackup(); renderQuestion(); renderNavGrid(); } };
+    window.nextQuestion = () => { if (state.currentIdx < state.questions.length - 1) { state.currentIdx++; saveSessionBackup(); renderQuestion(); renderNavGrid(); } };
 
     function renderNavGrid() {
       const filter = document.getElementById("navFilter").value;
@@ -883,7 +869,8 @@
       state.questions.forEach((q, idx) => {
         if (filter !== "ALL" && q.cat !== filter) return;
         const btn = document.createElement("button");
-        let cls = "nav-num";
+        btn.type = "button";
+        let cls = "nav-btn";
         if (idx === state.currentIdx) cls += " current";
         if (state.ragu[idx]) cls += " ragu";
         else if (state.answers[idx] !== undefined) cls += " answered";
@@ -896,16 +883,21 @@
 
     function renderLiveBoard(data) {
       const list = Object.values(data.players || {}).sort((a, b) => (b.total || 0) - (a.total || 0));
-      const el = document.getElementById("liveBoardList");
-      el.innerHTML = list.map((p, i) => `
+      document.getElementById("liveBoardList").innerHTML = list.map((p, i) => `
         <div class="live-row">
-          <span>#${i+1} ${p.name} ${p.finished ? "✅" : ""}</span>
-          <strong>${p.answered || 0}/${state.questions.length} (${p.total || 0})</strong>
+          <span><strong>#${i+1}</strong> ${p.name} ${p.finished ? "✓" : ""}</span>
+          <span style="font-variant-numeric:tabular-nums;"><strong>${p.total || 0}</strong> <span style="color:var(--muted);">(${p.answered || 0}/${state.questions.length})</span></span>
         </div>
       `).join("");
     }
 
-    window.openFinishModal = () => document.getElementById("finishModal").classList.remove("hidden");
+    window.openFinishModal = () => {
+      const ans = Object.keys(state.answers).length;
+      const ragu = Object.values(state.ragu).filter(Boolean).length;
+      document.getElementById("finishSummary").textContent =
+        `Terjawab ${ans} dari ${state.questions.length} soal (${ragu} ditandai ragu-ragu). Setelah dikirim, skor akan terkunci di klasemen.`;
+      document.getElementById("finishModal").classList.remove("hidden");
+    };
     window.closeFinishModal = () => document.getElementById("finishModal").classList.add("hidden");
 
     window.finishExam = async () => {
@@ -922,19 +914,16 @@
     function renderResult(data) {
       const pg = data.mode === 110 ? { twk: 65, tiu: 80, tkp: 166 } : { twk: 20, tiu: 25, tkp: 35 };
       document.getElementById("resultSubtitle").textContent =
-        `Kode Room: ${data.code} • Paket #${data.pkg} (${data.mode} Soal) • Passing Grade: TWK ${pg.twk}, TIU ${pg.tiu}, TKP ${pg.tkp}`;
-
+        `Room ${data.code} • Paket #${data.pkg} (${data.mode} soal) • Passing Grade: TWK ${pg.twk}, TIU ${pg.tiu}, TKP ${pg.tkp}`;
       const players = Object.values(data.players || {}).sort((a, b) => (b.total || 0) - (a.total || 0));
       document.getElementById("leaderboardBody").innerHTML = players.map((p, idx) => {
         const lulus = (p.twk >= pg.twk) && (p.tiu >= pg.tiu) && (p.tkp >= pg.tkp);
         return `<tr>
           <td><strong>#${idx + 1}</strong></td>
-          <td>${p.name} ${p.finished ? "" : "(Mengerjakan)"}</td>
-          <td>${p.twk || 0}</td>
-          <td>${p.tiu || 0}</td>
-          <td>${p.tkp || 0}</td>
+          <td>${p.name} ${p.finished ? "" : "<span style='color:var(--muted);font-size:12px;'>(proses)</span>"}</td>
+          <td>${p.twk || 0}</td><td>${p.tiu || 0}</td><td>${p.tkp || 0}</td>
           <td><strong>${p.total || 0}</strong></td>
-          <td><span class="badge ${lulus ? "lulus" : "gagal"}">${lulus ? "LULUS PG" : "TIDAK LULUS"}</span></td>
+          <td><span class="badge ${lulus ? "lulus" : "gagal"}">${lulus ? "LULUS" : "BELUM"}</span></td>
         </tr>`;
       }).join("");
       renderReview();
@@ -951,44 +940,49 @@
         if (filter === "CORRECT" && !isCorrect) return;
         if (filter === "WRONG" && isCorrect) return;
         if (["TWK", "TIU", "TKP"].includes(filter) && q.cat !== filter) return;
-
-        const div = document.createElement("div");
-        div.className = "review-item " + (isCorrect ? "correct" : "wrong");
         const userAns = ans !== undefined ? `${letters[ans]}. ${q.options[ans]}` : "Tidak Dijawab";
-        const keyAns = q.cat === "TKP"
-          ? `${letters[q.weights.indexOf(5)]} (Skor 5)`
-          : `${letters[q.answer]}. ${q.options[q.answer]}`;
+        const keyAns = q.cat === "TKP" ? `${letters[q.weights.indexOf(5)]} (Skor 5)` : `${letters[q.answer]}. ${q.options[q.answer]}`;
+        const div = document.createElement("div");
+        div.className = "review-card " + (isCorrect ? "" : "wrong");
         div.innerHTML = `
-          <div><strong>Soal #${idx + 1} (${q.cat} — ${q.sub})</strong></div>
-          <p style="margin:6px 0;">${q.text}</p>
-          ${q.svg || ""}
-          <div style="font-size:13px;">
-            <div>Jawaban Anda: <strong>${userAns}</strong></div>
-            <div>Kunci / Terbaik: <strong>${keyAns}</strong></div>
-            <div style="color:var(--muted);margin-top:4px;">Pembahasan: ${q.explanation}</div>
+          <div style="display:flex;gap:8px;align-items:center;margin-bottom:6px;">
+            <strong>#${idx + 1}</strong><span class="badge ${q.cat.toLowerCase()}">${q.cat}</span><span style="font-size:12.5px;color:var(--muted);">${q.sub}</span>
+          </div>
+          <div style="font-size:14.5px;margin-bottom:8px;">${q.text}</div>
+          ${q.svg ? `<div class="svg-wrap">${q.svg}</div>` : ""}
+          <div style="font-size:13px;line-height:1.6;color:var(--muted);">
+            <div>Jawaban Anda: <strong style="color:var(--ink);">${userAns}</strong></div>
+            <div>Kunci / Terbaik: <strong style="color:var(--ink);">${keyAns}</strong></div>
+            <div>Pembahasan: ${q.explanation}</div>
           </div>
         `;
         box.appendChild(div);
       });
     };
 
-    // Pemulihan otomatis saat refresh di tengah sesi
+    // Keyboard shortcuts saat ujian aktif
+    document.addEventListener("keydown", (e) => {
+      if (document.getElementById("viewExam").classList.contains("hidden")) return;
+      if (["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement?.tagName)) return;
+      const k = e.key.toUpperCase();
+      const map = { A: 0, B: 1, C: 2, D: 3, E: 4 };
+      if (k in map) selectAnswer(map[k]);
+      else if (e.key === "ArrowLeft") prevQuestion();
+      else if (e.key === "ArrowRight") nextQuestion();
+      else if (k === "R") toggleRagu();
+    });
+
     if (db) {
       const backupRaw = sessionStorage.getItem("cpns_session_backup");
       if (backupRaw) {
         try {
           const b = JSON.parse(backupRaw);
           if (b.roomCode) {
-            state.roomCode = b.roomCode;
-            state.playerName = b.playerName || "";
-            state.isHost = Boolean(b.isHost);
-            state.answers = b.answers || {};
-            state.ragu = b.ragu || {};
-            state.currentIdx = Number(b.currentIdx) || 0;
-            state.submitted = Boolean(b.submitted);
+            state.roomCode = b.roomCode; state.playerName = b.playerName || ""; state.isHost = Boolean(b.isHost);
+            state.answers = b.answers || {}; state.ragu = b.ragu || {}; state.currentIdx = Number(b.currentIdx) || 0; state.submitted = Boolean(b.submitted);
             listenRoom(b.roomCode);
           }
-        } catch (e) { console.warn("Restore error:", e); }
+        } catch {}
       }
     }
   </script>
